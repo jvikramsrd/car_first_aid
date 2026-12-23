@@ -86,12 +86,11 @@ const partSchema = new mongoose.Schema({
 });
 
 // Calculate average rating when reviews are modified
-partSchema.pre('save', function(next) {
+partSchema.pre('save', function() {
   if (this.reviews.length > 0) {
     this.rating = this.reviews.reduce((acc, review) => acc + review.rating, 0) / this.reviews.length;
     this.numReviews = this.reviews.length;
   }
-  next();
 });
 
 const Part = mongoose.model('Part', partSchema);

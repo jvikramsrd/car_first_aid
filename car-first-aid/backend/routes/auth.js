@@ -1,20 +1,12 @@
 import express from 'express';
+import { authUser, getUserProfile, registerUser } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
-import {
-  authUser,
-  registerUser,
-  logoutUser,
-  getUserProfile
-} from '../controllers/authController.js';
+import { schemas, validateBody } from '../middleware/validate.js';
 
 const router = express.Router();
 
-// Public routes
-router.post('/register', registerUser);
-router.post('/login', authUser);
-router.post('/logout', logoutUser);
-
-// Protected routes
+router.post('/register', validateBody(schemas.register), registerUser);
+router.post('/login', validateBody(schemas.login), authUser);
 router.get('/profile', protect, getUserProfile);
 
-export default router; 
+export default router;

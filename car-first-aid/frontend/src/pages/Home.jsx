@@ -54,9 +54,9 @@ const Home = () => {
         <div className="container mx-auto px-6 relative z-10">
           <div className="flex flex-col md:flex-row items-center gap-12">
             <div className="md:w-1/2">
-              <h1 className={`text-5xl md:text-7xl font-bold mb-6 leading-tight ${
+              <h1 className={`text-5xl md:text-6xl font-bold mb-6 leading-tight ${
                 theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'
-              }`} style={theme !== 'dark' ? {background: 'none', WebkitTextFillColor: 'unset', textShadow: 'none'} : {}}>
+              }`}>
                 CAR TROUBLE?<br />
                 WE'VE GOT YOU COVERED
               </h1>

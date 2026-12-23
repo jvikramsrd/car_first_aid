@@ -1,7 +1,7 @@
 import { createContext, useState, useEffect, useContext } from 'react';
 import axios from 'axios';
+import { API_URL, getErrorMessage } from '../config/api';
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const AuthContext = createContext(null);
 
 // Custom hook for using auth context
@@ -17,129 +17,61 @@ function useAuth() {
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [token, setToken] = useState(() => {
-    // Initialize token from localStorage
     const storedToken = localStorage.getItem('token');
     if (storedToken) {
-      // Set the authorization header immediately if token exists
       axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
     }
     return storedToken;
   });
 
-  useEffect(() => {
-  const checkAuth = async () => {
-    try {
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-        const response = await axios.get(`${API_URL}/auth/profile`);
-        if (response.data.success) {
-          setUser(response.data.data);
-        } else {
-          throw new Error(response.data.message || 'Authentication failed');
-        }
-      } catch (err) {
-        console.error('Auth check failed:', err);
-        // Only clear token if it's an authentication error
-        if (err.response?.status === 401) {
-        localStorage.removeItem('token');
-        setToken(null);
-        delete axios.defaults.headers.common['Authorization'];
-      }
-    } finally {
-      setLoading(false);
-    }
+  const logout = () => {
+    localStorage.removeItem('token');
+    delete axios.defaults.headers.common['Authorization'];
+    setToken(null);
+    setUser(null);
   };
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      if (token) {
+        try {
+          const response = await axios.get(`${API_URL}/auth/profile`);
+          setUser(response.data.data);
+        } catch (err) {
+          // Keep the token through outages; drop it only when it is rejected.
+          if (err.response?.status === 401) logout();
+        }
+      }
+      setLoading(false);
+    };
 
     checkAuth();
   }, [token]);
 
-  const login = async (email, password) => {
+  // Resolves to null on success, or to an error message to display.
+  const authenticate = async (path, payload, fallbackMessage) => {
     try {
-      setError(null);
-      const response = await axios.post(`${API_URL}/auth/login`, { email, password });
-      
-      if (response.data.success) {
-        const { data } = response.data;
-        const newToken = response.data.token || response.headers['x-auth-token'];
-        
-        if (!newToken) {
-          throw new Error('No token received');
-        }
-
-        localStorage.setItem('token', newToken);
-        setToken(newToken);
-        axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
-        setUser(data);
-        return true;
-      } else {
-        throw new Error(response.data.message || 'Login failed');
-      }
+      const { data } = await axios.post(`${API_URL}/auth/${path}`, payload);
+      localStorage.setItem('token', data.token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
+      setUser(data.data);
+      setToken(data.token);
+      return null;
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || 'An error occurred during login';
-      setError(errorMessage);
-      return false;
+      return getErrorMessage(err, fallbackMessage);
     }
   };
 
-  const register = async (userData) => {
-    try {
-      setError(null);
-      const response = await axios.post(`${API_URL}/auth/register`, userData);
-      
-      if (response.data.success) {
-        const { data } = response.data;
-        const newToken = response.data.token || response.headers['x-auth-token'];
-        
-        if (!newToken) {
-          throw new Error('No token received');
-        }
+  const login = (credentials) =>
+    authenticate('login', credentials, 'Login failed. Please try again.');
 
-        localStorage.setItem('token', newToken);
-        setToken(newToken);
-        axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
-        setUser(data);
-        return true;
-      } else {
-        throw new Error(response.data.message || 'Registration failed');
-      }
-    } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || 'An error occurred during registration';
-      setError(errorMessage);
-      return false;
-    }
-  };
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    setToken(null);
-    delete axios.defaults.headers.common['Authorization'];
-    setUser(null);
-  };
-
-  const value = {
-    user,
-    loading,
-    error,
-    token,
-    login,
-    logout,
-    register,
-    checkAuth: () => {
-      const storedToken = localStorage.getItem('token');
-      if (storedToken && !token) {
-        setToken(storedToken);
-      }
-    }
-  };
+  const register = (userData) =>
+    authenticate('register', userData, 'Registration failed. Please try again.');
 
   return (
-    <AuthContext.Provider value={value}>
-      {!loading && children}
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+      {children}
     </AuthContext.Provider>
   );
 }

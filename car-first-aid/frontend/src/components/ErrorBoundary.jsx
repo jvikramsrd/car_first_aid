@@ -1,6 +1,6 @@
 import React from 'react';
 import { toast } from 'react-toastify';
-import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { FaExclamationTriangle } from 'react-icons/fa';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -13,7 +13,7 @@ class ErrorBoundary extends React.Component {
     };
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError() {
     return { hasError: true };
   }
 
@@ -52,11 +52,11 @@ class ErrorBoundary extends React.Component {
         <div className="min-h-screen flex items-center justify-center bg-gray-100">
           <div className="max-w-md w-full p-6 bg-white rounded-lg shadow-lg">
             <div className="flex items-center justify-center mb-4">
-              <ExclamationTriangleIcon className="h-12 w-12 text-red-500" />
+              <FaExclamationTriangle className="h-12 w-12 text-red-500" />
             </div>
             <h2 className="text-2xl font-bold text-red-600 mb-4 text-center">Something went wrong</h2>
             <p className="text-gray-600 mb-4 text-center">
-              We're sorry, but something went wrong. Our team has been notified and we're working to fix it.
+              We're sorry, but an unexpected error occurred. Please try again.
             </p>
             <div className="flex flex-col space-y-4">
               <button
@@ -72,7 +72,7 @@ class ErrorBoundary extends React.Component {
                 Refresh Page
               </button>
             </div>
-            {process.env.NODE_ENV === 'development' && (
+            {import.meta.env.DEV && (
               <div className="mt-4 p-4 bg-gray-100 rounded">
                 <h3 className="font-bold mb-2">Error Details:</h3>
                 <pre className="text-xs overflow-auto">

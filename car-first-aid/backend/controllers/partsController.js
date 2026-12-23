@@ -1,48 +1,31 @@
 import asyncHandler from 'express-async-handler';
 import Part from '../models/part.js';
+import { AppError } from '../middleware/errorMiddleware.js';
 
 // @desc    Get all parts
 // @route   GET /api/parts
 // @access  Public
-const getParts = asyncHandler(async (req, res) => {
-  const parts = await Part.find({});
-  res.json(parts);
+export const getParts = asyncHandler(async (req, res) => {
+  const parts = await Part.find().sort({ featured: -1, name: 1 });
+  res.json({ success: true, count: parts.length, data: parts });
 });
 
 // @desc    Create a part
 // @route   POST /api/parts
 // @access  Private/Admin
-const createPart = asyncHandler(async (req, res) => {
-  const { name, description, category, price, image, stock } = req.body;
-
+export const createPart = asyncHandler(async (req, res) => {
+  const { name, description, category, price, image, brand, compatibleCars, stock, featured } = req.body;
   const part = await Part.create({
-    name,
-    description,
-    category,
-    price,
-    image,
-    stock
+    name, description, category, price, image, brand, compatibleCars, stock, featured
   });
-
-  res.status(201).json(part);
+  res.status(201).json({ success: true, data: part });
 });
 
 // @desc    Get single part by ID
 // @route   GET /api/parts/:id
 // @access  Public
-const getPartById = asyncHandler(async (req, res) => {
+export const getPartById = asyncHandler(async (req, res) => {
   const part = await Part.findById(req.params.id);
-
-  if (part) {
-    res.json(part);
-  } else {
-    res.status(404);
-    throw new Error('Part not found');
-  }
+  if (!part) throw new AppError('Part not found', 404);
+  res.json({ success: true, data: part });
 });
-
-export {
-  getParts,
-  createPart,
-  getPartById
-};

@@ -1,67 +1,40 @@
 import Logger from '../utils/logger.js';
 
-export const notFound = (req, res, next) => {
-  const error = new Error(`Not Found - ${req.originalUrl}`);
-  Logger.warn(`Route not found: ${req.originalUrl}`);
-  res.status(404);
-  next(error);
-};
-
-export const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
-  
-  Logger.error('Error occurred:', {
-    message: err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : null,
-    path: req.path,
-    method: req.method,
-    statusCode: statusCode
-  });
-
-  res.status(statusCode).json({
-    status: 'error',
-    message: err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : null,
-    timestamp: new Date().toISOString()
-  });
-};
-
-// Custom error classes
 export class AppError extends Error {
   constructor(message, statusCode) {
     super(message);
     this.statusCode = statusCode;
-    this.status = `${statusCode}`.startsWith('4') ? 'fail' : 'error';
-    this.isOperational = true;
-
-    Error.captureStackTrace(this, this.constructor);
   }
 }
 
-export class ValidationError extends AppError {
-  constructor(message) {
-    super(message, 400);
-    this.name = 'ValidationError';
-  }
-}
+export const notFound = (req, res, next) => {
+  next(new AppError(`Not Found - ${req.originalUrl}`, 404));
+};
 
-export class AuthenticationError extends AppError {
-  constructor(message) {
-    super(message, 401);
-    this.name = 'AuthenticationError';
+const toResponse = (err) => {
+  if (err instanceof AppError) return { statusCode: err.statusCode, message: err.message };
+  if (err.name === 'ValidationError') {
+    return {
+      statusCode: 400,
+      message: Object.values(err.errors).map((e) => e.message).join('. ')
+    };
   }
-}
+  if (err.name === 'CastError') return { statusCode: 400, message: `Invalid ${err.path}` };
+  // Errors raised by body-parser (malformed JSON, body too large)
+  if (err.expose && err.statusCode < 500) {
+    return { statusCode: err.statusCode, message: err.message };
+  }
+  return { statusCode: 500, message: 'Something went wrong. Please try again.' };
+};
 
-export class AuthorizationError extends AppError {
-  constructor(message) {
-    super(message, 403);
-    this.name = 'AuthorizationError';
-  }
-}
+// Express identifies error handlers by their four parameters.
+// eslint-disable-next-line no-unused-vars
+export const errorHandler = (err, req, res, next) => {
+  const { statusCode, message } = toResponse(err);
 
-export class ResourceNotFoundError extends AppError {
-  constructor(message) {
-    super(message, 404);
-    this.name = 'ResourceNotFoundError';
+  if (statusCode >= 500) {
+    Logger.error(`${req.method} ${req.originalUrl} ${statusCode}: ${err.stack || err.message}`);
   }
-} 
+
+  res.status(statusCode).json({ success: false, message });
+};

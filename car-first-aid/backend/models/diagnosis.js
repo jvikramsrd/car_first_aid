@@ -41,10 +41,6 @@ const diagnosisSchema = new mongoose.Schema({
       required: true
     }
   },
-  aiResponse: {
-    type: String,
-    required: false
-  },
   isAiGenerated: {
     type: Boolean,
     default: false
@@ -57,10 +53,6 @@ const diagnosisSchema = new mongoose.Schema({
     type: String,
     default: 'Unknown'
   },
-  urgencyLevel: {
-    type: Number,
-    default: 3
-  },
   additionalNotes: {
     type: String,
     default: ''
@@ -69,7 +61,6 @@ const diagnosisSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Create a text index for search functionality
-diagnosisSchema.index({ symptom: 'text', details: 'text' });
+diagnosisSchema.index({ user: 1, createdAt: -1 });
 
-export default mongoose.model('Diagnosis', diagnosisSchema); 
+export default mongoose.model('Diagnosis', diagnosisSchema);

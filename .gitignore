@@ -1,0 +1,18 @@
+node_modules
+dist
+.vite
+.vercel
+logs
+*.log
+
+# Secrets: only the examples are committed
+.env
+.env.*
+!.env.example
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?

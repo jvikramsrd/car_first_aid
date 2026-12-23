@@ -1,21 +1,21 @@
-import React, { Suspense } from "react";
+import React, { Suspense, lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 import ErrorBoundary from "./components/ErrorBoundary";
 import Layout from "./components/Layout";
 import LoadingSpinner from "./components/LoadingSpinner";
 import Home from "./pages/Home";
 import Diagnose from "./pages/Diagnose";
-import Mechanics from "./pages/Mechanics";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Marketplace from "./pages/Marketplace";
 import DiagnosisHistory from "./pages/DiagnosisHistory";
 import Account from "./pages/Account";
-import AIDiagnosis from './components/AIDiagnosis';
+
+// Loaded on demand because of the map library
+const Mechanics = lazy(() => import("./pages/Mechanics"));
 
 // Separate component for protected routes
 const PrivateRoute = ({ children }) => {
@@ -50,14 +50,7 @@ const AppContent = () => {
                 </PrivateRoute>
               } 
             />
-            <Route 
-              path="/marketplace" 
-              element={
-                <PrivateRoute>
-                  <Marketplace />
-                </PrivateRoute>
-              } 
-            />
+            <Route path="/marketplace" element={<Marketplace />} />
             <Route 
               path="/diagnosis-history" 
               element={
@@ -66,29 +59,12 @@ const AppContent = () => {
                 </PrivateRoute>
               } 
             />
-            <Route path="/ai-diagnosis" element={<AIDiagnosis />} />
+            <Route path="/ai-diagnosis" element={<Navigate to="/diagnose" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </Layout>
-      <ToastContainer 
-        position="bottom-right"
-        autoClose={5000}
-        hideProgressBar={false}
-        newestOnTop={false}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme={theme}
-        toastClassName={`${
-          theme === 'dark' 
-            ? 'bg-gray-800 text-gray-100' 
-            : 'bg-white text-gray-800'
-        } border-l-4 border-primary`}
-        progressClassName="bg-primary"
-      />
+      <ToastContainer position="bottom-right" theme={theme} />
     </ErrorBoundary>
   );
 };

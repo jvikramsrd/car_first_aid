@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { motion } from 'framer-motion';
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 // Animation variants
 const containerVariants = {
@@ -44,23 +42,13 @@ const Login = () => {
     setError('');
     setLoading(true);
 
-    try {
-      const response = await axios.post(`${API_URL}/auth/login`, {
-        email,
-        password,
-      });
+    const errorMessage = await login({ email, password });
+    setLoading(false);
 
-      if (response.data.success) {
-        await login(email, password);
-        navigate('/');
-      } else {
-        setError(response.data.message || 'Login failed');
-      }
-    } catch (err) {
-      console.error('Login error:', err);
-      setError(err.response?.data?.message || 'Login failed. Please try again.');
-    } finally {
-      setLoading(false);
+    if (errorMessage) {
+      setError(errorMessage);
+    } else {
+      navigate('/');
     }
   };
 

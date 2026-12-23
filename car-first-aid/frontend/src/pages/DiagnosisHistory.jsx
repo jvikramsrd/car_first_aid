@@ -1,48 +1,23 @@
 import React, { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
-import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
-import { FaCarCrash, FaTools, FaTruck, FaCheckCircle, FaExclamationTriangle, FaBolt, FaThermometerHalf, FaCog, FaQuestion } from "react-icons/fa";
+import { API_URL, getErrorMessage } from "../config/api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const DiagnosisHistory = () => {
-  const { user, token } = useAuth();
   const { theme } = useTheme();
   const [diagnosisHistory, setDiagnosisHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const fetchDiagnosisHistory = async () => {
-      if (!user) {
-        setError("Please login to view diagnosis history");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const response = await axios.get(`${API_URL}/diagnose/history`, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
-
-        if (response.data.success) {
-          setDiagnosisHistory(response.data.data);
-        } else {
-          setError(response.data.message || "Failed to fetch diagnosis history");
-        }
-      } catch (err) {
-        console.error("Error fetching diagnosis history:", err);
-        setError("Failed to fetch diagnosis history. Please try again later.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchDiagnosisHistory();
-  }, [user, token]);
+    axios
+      .get(`${API_URL}/diagnosis/history`)
+      .then(({ data }) => setDiagnosisHistory(data.data))
+      .catch((err) => setError(getErrorMessage(err, "Failed to fetch diagnosis history. Please try again later.")))
+      .finally(() => setLoading(false));
+  }, []);
 
   const getSeverityColor = (severity) => {
     switch (severity?.toLowerCase()) {
@@ -53,21 +28,9 @@ const DiagnosisHistory = () => {
       case 'low':
         return 'text-green-500';
       default:
-        return 'text-text';
+        return 'text-gray-500';
     }
   };
-
-  if (!user) {
-    return (
-      <div className={`container mx-auto px-6 py-12 ${theme === 'dark' ? '' : 'bg-[#f7f7fa]'}`}>
-        <div className={`backdrop-blur-xl p-8 rounded-2xl shadow-xl border ${theme === 'dark' ? 'bg-gray-800/90 border-gray-700/50' : 'bg-white border-[#ececec]'}`}>
-          <h2 className={`text-3xl font-bold mb-8 text-center ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>
-            Please login to view your diagnosis history
-          </h2>
-        </div>
-      </div>
-    );
-  }
 
   if (loading) {
     return (
@@ -94,7 +57,7 @@ const DiagnosisHistory = () => {
         </div>
       )}
 
-      {diagnosisHistory.length === 0 ? (
+      {!error && diagnosisHistory.length === 0 ? (
         <div className={`backdrop-blur-xl p-8 rounded-2xl shadow-xl border ${theme === 'dark' ? 'bg-gray-800/90 border-gray-700/50' : 'bg-white border-[#ececec]'}`}>
           <h2 className={`text-3xl font-bold mb-8 text-center ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>
             No diagnosis history found
@@ -110,7 +73,7 @@ const DiagnosisHistory = () => {
                 </h3>
                 <div className="flex items-center gap-4">
                   <span className={`text-lg font-semibold ${getSeverityColor(diagnosis.severity)}`}>
-                    {diagnosis.severity.toUpperCase()}
+                    {diagnosis.severity?.toUpperCase()}
                   </span>
                   {diagnosis.carDetails && (
                     <span className={`text-sm ${theme === 'dark' ? 'text-blue-300' : 'text-gray-500'}`}>
@@ -166,12 +129,12 @@ const DiagnosisHistory = () => {
                   <p className={`text-sm ${theme === 'dark' ? 'text-blue-300' : 'text-gray-500'}`}>
                     Diagnosed on: {new Date(diagnosis.createdAt).toLocaleString()}
                   </p>
-                  <button
-                    onClick={() => window.location.href = `/diagnose?id=${diagnosis._id}`}
+                  <Link
+                    to={`/diagnose?id=${diagnosis._id}`}
                     className={`px-4 py-2 rounded-xl ${theme === 'dark' ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
                   >
                     Re-Diagnose
-                  </button>
+                  </Link>
                 </div>
               </div>
             </div>
@@ -182,4 +145,4 @@ const DiagnosisHistory = () => {
   );
 };
 
-export default DiagnosisHistory; 
+export default DiagnosisHistory;

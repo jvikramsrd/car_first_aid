@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { motion } from 'framer-motion';
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 // Animation variants
 const containerVariants = {
@@ -39,7 +37,7 @@ const Register = () => {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { register } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
 
@@ -55,32 +53,24 @@ const Register = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
 
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
-      setLoading(false);
       return;
     }
 
-    try {
-      const response = await axios.post(`${API_URL}/auth/register`, {
-        name: formData.name,
-        email: formData.email,
-        password: formData.password
-      });
-      
-      if (response.data.success) {
-        login(response.data.data);
-        navigate('/');
-      } else {
-        setError(response.data.message || 'Registration failed');
-      }
-    } catch (err) {
-      console.error('Registration error:', err);
-      setError(err.response?.data?.message || 'Registration failed. Please try again.');
-    } finally {
-      setLoading(false);
+    setLoading(true);
+    const errorMessage = await register({
+      name: formData.name,
+      email: formData.email,
+      password: formData.password
+    });
+    setLoading(false);
+
+    if (errorMessage) {
+      setError(errorMessage);
+    } else {
+      navigate('/');
     }
   };
 
@@ -151,6 +141,8 @@ const Register = () => {
                 id="name"
                 name="name"
                 type="text"
+                autoComplete="name"
+                minLength={2}
                 required
                 value={formData.name}
                 onChange={handleChange}
@@ -200,6 +192,8 @@ const Register = () => {
                 id="password"
                 name="password"
                 type="password"
+                autoComplete="new-password"
+                minLength={6}
                 required
                 value={formData.password}
                 onChange={handleChange}
@@ -224,6 +218,8 @@ const Register = () => {
                 id="confirmPassword"
                 name="confirmPassword"
                 type="password"
+                autoComplete="new-password"
+                minLength={6}
                 required
                 value={formData.confirmPassword}
                 onChange={handleChange}
@@ -270,4 +266,4 @@ const Register = () => {
   );
 };
 
-export default Register; 
+export default Register;

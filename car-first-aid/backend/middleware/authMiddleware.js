@@ -1,84 +1,59 @@
-import jwt from 'jsonwebtoken';
 import User from '../models/user.js';
+import connectDB from '../config/db.js';
+import { verifyToken } from '../config/auth.js';
+import { AppError } from './errorMiddleware.js';
+import Logger from '../utils/logger.js';
 
-const protect = async (req, res, next) => {
+const getToken = (req) => {
+  const header = req.headers.authorization;
+  return header?.startsWith('Bearer ') ? header.slice(7) : null;
+};
+
+const findUser = async (token) => {
+  let decoded;
   try {
-    let token;
-
-    // Check for token in cookies
-    if (req.cookies.jwt) {
-      token = req.cookies.jwt;
-    }
-    // Check for token in Authorization header
-    else if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-      token = req.headers.authorization.split(' ')[1];
-    }
-
-    if (!token) {
-      res.status(401).json({
-        success: false,
-        message: 'Not authorized, no token provided'
-      });
-      return;
-    }
-
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'fallbacksecret');
-      
-      const user = await User.findById(decoded.id).select('-password');
-      
-      if (!user) {
-        res.status(401).json({
-          success: false,
-          message: 'User not found'
-        });
-        return;
-      }
-
-      req.user = user;
-      next();
-    } catch (error) {
-      console.error('Token verification error:', error);
-      
-      if (error.name === 'JsonWebTokenError') {
-        res.status(401).json({
-          success: false,
-          message: 'Invalid token format'
-        });
-        return;
-      }
-      
-      if (error.name === 'TokenExpiredError') {
-        res.status(401).json({
-          success: false,
-          message: 'Token has expired'
-        });
-        return;
-      }
-
-      res.status(401).json({
-        success: false,
-        message: 'Not authorized, token failed'
-      });
-    }
+    decoded = verifyToken(token);
   } catch (error) {
-    console.error('Auth middleware error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Internal server error during authentication'
-    });
+    if (error instanceof AppError) throw error;
+    throw new AppError(
+      error.name === 'TokenExpiredError' ? 'Your session has expired. Please log in again.' : 'Invalid token',
+      401
+    );
   }
+
+  const user = await User.findById(decoded.id).select('-password');
+  if (!user) throw new AppError('User not found', 401);
+  return user;
 };
 
-const admin = (req, res, next) => {
-  if (req.user && req.user.isAdmin) {
+// Use after requireDB.
+export const protect = async (req, res, next) => {
+  try {
+    const token = getToken(req);
+    if (!token) throw new AppError('Please log in first', 401);
+    req.user = await findUser(token);
     next();
-  } else {
-    res.status(401).json({
-      success: false,
-      message: 'Not authorized as admin'
-    });
+  } catch (error) {
+    next(error);
   }
 };
 
-export { protect, admin };
+// Attaches the user when there is a valid token, and otherwise continues as a
+// guest: a stale session or a database outage must not block a diagnosis.
+export const optionalAuth = async (req, res, next) => {
+  const token = getToken(req);
+  if (token) {
+    try {
+      await connectDB();
+      req.user = await findUser(token);
+    } catch (error) {
+      Logger.warn(`Continuing as guest: ${error.message}`);
+    }
+  }
+  next();
+};
+
+export const admin = (req, res, next) => {
+  if (req.user?.role === 'admin') return next();
+  next(new AppError('Admin access required', 403));
+};

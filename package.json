@@ -1,8 +1,14 @@
 {
-  "dependencies": {
-    "@react-google-maps/api": "^2.20.6",
-    "@tailwindcss/forms": "^0.5.10",
-    "framer-motion": "^12.9.4",
-    "node-fetch": "^3.3.2"
+  "name": "car-first-aid-root",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "install:all": "npm ci --prefix car-first-aid/backend && npm ci --prefix car-first-aid/frontend",
+    "build": "npm run build --prefix car-first-aid/frontend",
+    "test": "npm test --prefix car-first-aid/backend",
+    "lint": "npm run lint --prefix car-first-aid/frontend"
   }
 }

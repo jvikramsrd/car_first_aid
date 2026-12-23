@@ -79,7 +79,7 @@ const sampleParts = [
 
 async function seedParts() {
   try {
-    await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/car-first-aid');
+    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/car-first-aid');
     await Part.deleteMany();
     await Part.insertMany(sampleParts);
     console.log('Sample parts inserted successfully!');
@@ -90,4 +90,4 @@ async function seedParts() {
   }
 }
 
-seedParts(); 
+seedParts();

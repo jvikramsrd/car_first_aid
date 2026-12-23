@@ -2,11 +2,11 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
-import { useNavigate, useLocation } from "react-router-dom";
-import { FaCar, FaTools, FaExclamationTriangle, FaCheckCircle, FaSpinner, FaBolt, FaThermometerHalf, FaCog, FaQuestion, FaTruck } from "react-icons/fa";
+import { Link, useSearchParams } from "react-router-dom";
+import { API_URL, getErrorMessage } from "../config/api";
+import { FaCar, FaTools, FaExclamationTriangle, FaCheckCircle, FaBolt, FaThermometerHalf, FaCog, FaQuestion, FaTruck, FaPhone } from "react-icons/fa";
 import { motion, AnimatePresence } from 'framer-motion';
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const commonIssues = [
   { id: 1, name: "ENGINE WON'T START", icon: <FaCar className="text-3xl text-blue-400 group-hover:text-blue-300 transition-colors duration-300" /> },
@@ -30,18 +30,6 @@ const containerVariants = {
   }
 };
 
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.5,
-      ease: "easeOut"
-    }
-  }
-};
-
 const cardVariants = {
   hidden: { opacity: 0, scale: 0.9 },
   visible: {
@@ -61,9 +49,9 @@ const cardVariants = {
 };
 
 const Diagnose = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { user, token } = useAuth();
+  const [searchParams] = useSearchParams();
+  const previousId = searchParams.get("id");
+  const { user } = useAuth();
   const { theme } = useTheme();
   const [step, setStep] = useState(1);
   const [selectedIssue, setSelectedIssue] = useState(null);
@@ -71,119 +59,67 @@ const Diagnose = () => {
   const [diagnosis, setDiagnosis] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [userLocation, setUserLocation] = useState(null);
-  const [carDetails, setCarDetails] = useState({
-    make: "",
-    model: "",
-    year: ""
-  });
+  const [towingServices, setTowingServices] = useState(null);
+  const [carDetails, setCarDetails] = useState({ make: "", model: "", year: "" });
 
+  // "Re-Diagnose" links here with the id of an earlier diagnosis to start from.
   useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        position => {
-          setUserLocation({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-          });
-        },
-        error => {
-          console.error("Error getting location:", error);
-          setError("Location access needed for accurate diagnosis and service recommendations.");
-        }
-      );
-    }
-  }, []);
+    if (!previousId || !user) return;
+    axios
+      .get(`${API_URL}/diagnosis/${previousId}`)
+      .then(({ data: { data } }) => {
+        setSelectedIssue({ name: data.symptom });
+        setProblemDetails(data.details);
+        setCarDetails({ make: data.carDetails.make, model: data.carDetails.model, year: data.carDetails.year });
+        setStep(2);
+      })
+      .catch((err) => setError(getErrorMessage(err, "Could not load the earlier diagnosis.")));
+  }, [previousId, user]);
 
   const handleDiagnose = async () => {
+    if (!problemDetails.trim()) {
+      setError("Please provide details about the problem");
+      return;
+    }
+    if (!carDetails.make.trim() || !carDetails.model.trim() || !carDetails.year.trim()) {
+      setError("Please provide complete car details");
+      return;
+    }
+
     setLoading(true);
     setError(null);
-
     try {
-      // Validate required fields
-      if (!problemDetails.trim()) {
-        setError("Please provide details about the problem");
-        setLoading(false);
-        return;
-      }
-
-      if (!carDetails.make || !carDetails.model || !carDetails.year) {
-        setError("Please provide complete car details");
-        setLoading(false);
-        return;
-      }
-
-      const response = await axios.post(
-        `${API_URL}/ai-diagnose`,
-        {
-          symptom: selectedIssue?.name || "CUSTOM ISSUE",
-          details: problemDetails,
-          carDetails: {
-            make: carDetails.make,
-            model: carDetails.model,
-            year: carDetails.year
-          }
-        },
-        {
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        }
-      );
-      console.log("API Response:", response.data); // Debug log
-
-      if (response.data.success) {
-        setDiagnosis({ ...response.data.data, isAiGenerated: true });
-        setStep(3);
-      } else {
-        setError(response.data.message || "Failed to diagnose issue");
-      }
+      const { data } = await axios.post(`${API_URL}/ai-diagnose`, {
+        symptom: selectedIssue.name,
+        details: problemDetails,
+        carDetails
+      });
+      setDiagnosis(data.data);
+      setTowingServices(null);
+      setStep(3);
     } catch (err) {
-      console.error("Error diagnosing issue:", err);
-      if (err.response?.status === 503) {
-        setError("AI service is currently unavailable. Please try again later.");
-      } else if (err.response?.status === 500) {
-        setError("Error processing your request. Please try again.");
-      } else {
-        setError("Failed to diagnose issue. Please try again later.");
-      }
+      setError(getErrorMessage(err, "Failed to diagnose the issue. Please try again later."));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleServiceRequest = async (serviceType) => {
-    if (serviceType === 'mechanic') {
-      navigate('/mechanics');
-      return;
-    }
-
-    if (!user) {
-      setError("Please login to request towing services");
-      return;
-    }
-
+  const handleShowTowing = async () => {
     try {
-      const response = await axios.post(`${API_URL}/towing/request`, {
-        userId: user._id,
-        diagnosisId: diagnosis._id,
-        location: userLocation,
-        carDetails
-      });
-
-      if (response.data.success) {
-        alert(`Towing service requested! ${response.data.message}`);
-      } else {
-        setError(response.data.message || "Service request failed");
-      }
-    } catch (err) {
-      console.error("Service request error:", err);
-      setError("Failed to request service. Please try again.");
+      const { data } = await axios.get(`${API_URL}/towing`);
+      setTowingServices(data.data);
+    } catch {
+      setTowingServices([]);
     }
   };
 
+  const goToStep = (nextStep) => {
+    setError(null);
+    setStep(nextStep);
+  };
+
   const getSeverityColor = (severity) => {
-    switch (severity.toLowerCase()) {
+    switch (severity?.toLowerCase()) {
       case 'high':
         return 'text-[#e57373]';
       case 'medium':
@@ -191,7 +127,7 @@ const Diagnose = () => {
       case 'low':
         return 'text-green-500';
       default:
-        return 'text-text';
+        return 'text-gray-400';
     }
   };
 
@@ -244,7 +180,7 @@ const Diagnose = () => {
                   key={issue.id}
                   onClick={() => {
                     setSelectedIssue(issue);
-                    setStep(2);
+                    goToStep(2);
                   }}
                   className={`group flex flex-col items-center gap-4 p-6 rounded-xl border transition-all duration-300 ${theme === 'dark' ? 'bg-gray-900/90 hover:bg-gray-800 border-gray-700/50 hover:border-blue-400/30 text-blue-100 group-hover:text-blue-300' : 'bg-white hover:bg-gray-50 border-[#ececec] text-[#23272f] group-hover:text-blue-600'}`}
                   variants={cardVariants}
@@ -276,13 +212,14 @@ const Diagnose = () => {
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              Describe Your Problem
+              {selectedIssue?.name}
             </motion.h2>
             <div className="space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <motion.input
                   type="text"
                   placeholder="Car Make"
+                  aria-label="Car Make"
                   value={carDetails.make}
                   onChange={(e) => setCarDetails({ ...carDetails, make: e.target.value })}
                   className={`p-4 rounded-xl ${theme === 'dark' ? 'bg-gray-900/90 border-gray-700/50 focus:border-blue-400/30 focus:ring-2 focus:ring-blue-400/20 outline-none text-blue-100 placeholder-gray-400' : 'bg-[#fafbfc] border-[#e0e0e0] text-[#23272f] placeholder-[#6b7280]'}`}
@@ -293,6 +230,7 @@ const Diagnose = () => {
                 <motion.input
                   type="text"
                   placeholder="Car Model"
+                  aria-label="Car Model"
                   value={carDetails.model}
                   onChange={(e) => setCarDetails({ ...carDetails, model: e.target.value })}
                   className={`p-4 rounded-xl ${theme === 'dark' ? 'bg-gray-900/90 border-gray-700/50 focus:border-blue-400/30 focus:ring-2 focus:ring-blue-400/20 outline-none text-blue-100 placeholder-gray-400' : 'bg-[#fafbfc] border-[#e0e0e0] text-[#23272f] placeholder-[#6b7280]'}`}
@@ -303,6 +241,9 @@ const Diagnose = () => {
                 <motion.input
                   type="text"
                   placeholder="Year"
+                  aria-label="Year"
+                  inputMode="numeric"
+                  maxLength={4}
                   value={carDetails.year}
                   onChange={(e) => setCarDetails({ ...carDetails, year: e.target.value })}
                   className={`p-4 rounded-xl ${theme === 'dark' ? 'bg-gray-900/90 border-gray-700/50 focus:border-blue-400/30 focus:ring-2 focus:ring-blue-400/20 outline-none text-blue-100 placeholder-gray-400' : 'bg-[#fafbfc] border-[#e0e0e0] text-[#23272f] placeholder-[#6b7280]'}`}
@@ -313,6 +254,8 @@ const Diagnose = () => {
               </div>
               <motion.textarea
                 placeholder="Describe your car problem in detail..."
+                aria-label="Problem details"
+                maxLength={2000}
                 value={problemDetails}
                 onChange={(e) => setProblemDetails(e.target.value)}
                 className={`w-full p-4 rounded-xl min-h-[200px] ${theme === 'dark' ? 'bg-gray-900/90 border-gray-700/50 text-blue-100 placeholder-gray-400' : 'bg-[#fafbfc] border-[#e0e0e0] text-[#23272f] placeholder-[#6b7280]'}`}
@@ -326,6 +269,13 @@ const Diagnose = () => {
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.6 }}
               >
+                <button
+                  onClick={() => goToStep(1)}
+                  disabled={loading}
+                  className={`font-bold py-4 px-8 rounded-xl border transition-colors disabled:opacity-50 ${theme === 'dark' ? 'border-gray-600 text-blue-100 hover:bg-gray-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+                >
+                  Back
+                </button>
                 <motion.button
                   onClick={handleDiagnose}
                   disabled={loading}
@@ -370,7 +320,6 @@ const Diagnose = () => {
               Diagnosis Results
             </motion.h2>
             <div className="space-y-6">
-              {diagnosis ? (
                 <>
                   <motion.div 
                     className="bg-gray-900/90 p-6 rounded-xl border border-gray-700/50"
@@ -381,7 +330,7 @@ const Diagnose = () => {
                     <div className="flex justify-between items-start">
                       <div>
                         <h3 className="text-xl font-semibold mb-2 text-blue-100">Issue</h3>
-                        <p className="text-blue-200">{selectedIssue.name}</p>
+                        <p className="text-blue-200">{diagnosis.symptom}</p>
                       </div>
                       <span className={`px-3 py-1 rounded-full text-sm font-medium ${getSeverityColor(diagnosis.severity)}`}>
                         {diagnosis.severity?.toUpperCase() || 'UNKNOWN'} Severity
@@ -395,7 +344,7 @@ const Diagnose = () => {
                     transition={{ delay: 0.3 }}
                   >
                     <h3 className="text-xl font-semibold mb-4 text-blue-100">Problem Description</h3>
-                    <p className="text-blue-200">{problemDetails}</p>
+                    <p className="text-blue-200">{diagnosis.details}</p>
                   </motion.div>
                   {diagnosis.causes && diagnosis.causes.length > 0 && (
                     <motion.div 
@@ -468,45 +417,62 @@ const Diagnose = () => {
                     </motion.div>
                   )}
                 </>
-              ) : (
-                <motion.div 
-                  className="bg-gray-900/90 p-6 rounded-xl border border-gray-700/50 text-center"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2 }}
-                >
-                  <p className="text-blue-200">No diagnosis available. Please try again.</p>
-                </motion.div>
-              )}
               <motion.div 
                 className="flex flex-col sm:flex-row gap-4 pt-4"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 1.0 }}
               >
-                <motion.button
-                  onClick={() => handleServiceRequest('mechanic')}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl transition-all duration-300"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <Link
+                  to="/mechanics"
+                  className="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl transition-colors"
                 >
-                  <div className="flex items-center justify-center gap-2">
-                    <FaTools className="text-xl" />
-                    <span>Call Mechanic</span>
-                  </div>
-                </motion.button>
-                <motion.button
-                  onClick={() => handleServiceRequest('towing')}
-                  className="flex-1 bg-[#1a2332] hover:bg-[#1e293b] text-blue-100 font-bold py-4 px-8 rounded-xl border border-gray-700/50 hover:border-blue-400/30 transition-all duration-300"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                  <FaTools className="text-xl" /> Find a Mechanic
+                </Link>
+                <button
+                  onClick={handleShowTowing}
+                  className="flex-1 flex items-center justify-center gap-2 bg-[#1a2332] hover:bg-[#1e293b] text-blue-100 font-bold py-4 px-8 rounded-xl border border-gray-700/50 transition-colors"
                 >
-                  <div className="flex items-center justify-center gap-2">
-                    <FaTruck className="text-xl" />
-                    <span>Request Tow</span>
-                  </div>
-                </motion.button>
+                  <FaTruck className="text-xl" /> Find Towing
+                </button>
+                <button
+                  onClick={() => goToStep(1)}
+                  className={`flex-1 font-bold py-4 px-8 rounded-xl border transition-colors ${theme === 'dark' ? 'border-gray-600 text-blue-100 hover:bg-gray-700' : 'border-gray-300 text-gray-700 hover:bg-gray-50'}`}
+                >
+                  New Diagnosis
+                </button>
               </motion.div>
+              {towingServices && (
+                <div className="bg-gray-900/90 p-6 rounded-xl border border-gray-700/50 text-blue-200" role="status">
+                  <h3 className="text-xl font-semibold mb-4 text-blue-100">Towing Services</h3>
+                  {towingServices.length === 0 ? (
+                    <p>
+                      No towing services are listed yet. Contact your insurer or roadside assistance provider,
+                      or your local emergency number if you are in danger.
+                    </p>
+                  ) : (
+                    <ul className="space-y-3">
+                      {towingServices.map((service) => (
+                        <li key={service._id} className="flex flex-wrap items-center justify-between gap-2">
+                          <span>{service.name} – {service.location}</span>
+                          {service.contact?.phone && (
+                            <a href={`tel:${service.contact.phone}`} className="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300">
+                              <FaPhone /> {service.contact.phone}
+                            </a>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+              <p className={`text-sm ${theme === 'dark' ? 'text-blue-300' : 'text-gray-500'}`}>
+                {diagnosis.isAiGenerated ? "Generated by AI." : "Based on our built-in guide to common car problems."}{" "}
+                This is general guidance, not a substitute for an inspection by a mechanic.{" "}
+                {diagnosis.saved ? "Saved to your history." : !user && (
+                  <><Link to="/login" className="text-blue-500 hover:underline">Log in</Link> to keep a history of your diagnoses.</>
+                )}
+              </p>
             </div>
           </motion.div>
         )}

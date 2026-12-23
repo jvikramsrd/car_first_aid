@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -11,6 +11,8 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => setMobileMenuOpen(false), [location.pathname]);
 
   const handleLogout = () => {
     logout();
@@ -88,6 +90,8 @@ const Navbar = () => {
           <div className="-mr-2 flex md:hidden">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
               className={`inline-flex items-center justify-center p-2 rounded-md transition-colors duration-300 ${
                 theme === 'dark'
                   ? 'text-gray-300 hover:text-blue-400 hover:bg-gray-800'
@@ -114,7 +118,7 @@ const Navbar = () => {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`block px-3 py-2 rounded-md text-base font-medium transition-all duration-300 ${
+                className={`flex items-center px-3 py-2 rounded-md text-base font-medium transition-all duration-300 ${
                   isActive(item.path)
                     ? theme === 'dark'
                       ? 'bg-gray-800 text-blue-400 border-l-4 border-blue-400'
@@ -158,6 +162,11 @@ const Navbar = () => {
                   <FaUser className="mr-2 text-blue-400" />
                   <span className="text-sm">{user?.name || 'User'}</span>
                 </div>
+                {[['/account', 'My Account'], ['/diagnosis-history', 'Diagnosis History']].map(([path, label]) => (
+                  <Link key={path} to={path} className="block px-5 py-2 text-base font-medium text-blue-500">
+                    {label}
+                  </Link>
+                ))}
                 <button
                   onClick={handleLogout}
                   className="mt-3 w-full flex justify-center px-4 py-2 rounded-md text-sm font-medium text-white bg-[#e57373] hover:bg-[#ef9a9a] transition-colors duration-300"

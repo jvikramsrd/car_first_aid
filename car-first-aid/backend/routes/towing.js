@@ -1,11 +1,9 @@
 import express from 'express';
-import { getTowingServices, createTowingService } from '../controllers/towingControllers.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { createTowingService, getTowingServices } from '../controllers/towingController.js';
+import { admin, protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-router.route('/')
-  .get(getTowingServices)
-  .post(protect, createTowingService);
+router.route('/').get(getTowingServices).post(protect, admin, createTowingService);
 
 export default router;

@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { API_URL, getErrorMessage } from '../config/api';
 import { useNavigate } from 'react-router-dom';
-import { FaCarCrash, FaTools, FaHistory, FaUser, FaCar, FaCalendarAlt, FaExclamationTriangle } from 'react-icons/fa';
+import { FaHistory, FaUser, FaCar, FaCalendarAlt, FaExclamationTriangle } from 'react-icons/fa';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 // Animation variants
 const containerVariants = {
@@ -50,7 +50,7 @@ const cardVariants = {
 };
 
 const Account = () => {
-  const { user, token } = useAuth();
+  const { user } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
   const [pastDiagnoses, setPastDiagnoses] = useState([]);
@@ -58,34 +58,12 @@ const Account = () => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    if (!user) {
-      navigate('/login');
-      return;
-    }
-
-    const fetchPastDiagnoses = async () => {
-      try {
-        const response = await axios.get(`${API_URL}/diagnose/history`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        });
-
-        if (response.data.success) {
-          setPastDiagnoses(response.data.data);
-        } else {
-          setError(response.data.message || 'Failed to load diagnosis history');
-        }
-      } catch (err) {
-        console.error('Error fetching diagnoses:', err);
-        setError('Failed to load diagnosis history');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchPastDiagnoses();
-  }, [user, token, navigate]);
+    axios
+      .get(`${API_URL}/diagnosis/history`)
+      .then(({ data }) => setPastDiagnoses(data.data))
+      .catch((err) => setError(getErrorMessage(err, 'Failed to load diagnosis history')))
+      .finally(() => setLoading(false));
+  }, []);
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -109,10 +87,6 @@ const Account = () => {
         return 'text-blue-500';
     }
   };
-
-  if (!user) {
-    return null;
-  }
 
   return (
     <motion.div 
@@ -389,7 +363,7 @@ const Account = () => {
                       transition={{ delay: 1.3 }}
                     >
                       <motion.button
-                        onClick={() => window.location.href = `/diagnose?id=${diagnosis._id}`}
+                        onClick={() => navigate(`/diagnose?id=${diagnosis._id}`)}
                         className={`px-4 py-2 rounded-xl ${
                           theme === 'dark' 
                             ? 'bg-blue-600 hover:bg-blue-700 text-white' 
@@ -412,4 +386,4 @@ const Account = () => {
   );
 };
 
-export default Account; 
+export default Account;

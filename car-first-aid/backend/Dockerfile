@@ -1,18 +1,13 @@
-FROM node:18-alpine
+FROM node:22-alpine
 
 WORKDIR /app
+ENV NODE_ENV=production
 
-# Copy package files
 COPY package*.json ./
+RUN npm ci --omit=dev
 
-# Install dependencies
-RUN npm install
-
-# Copy the rest of the application
 COPY . .
 
-# Expose the port
+USER node
 EXPOSE 5000
-
-# Start the application
-CMD ["npm", "start"] 
+CMD ["node", "server.js"]
