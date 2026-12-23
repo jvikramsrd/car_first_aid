@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { toast } from 'react-toastify';
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { FaCar, FaTools, FaShoppingCart, FaUser, FaSun, FaMoon } from "react-icons/fa";
 import AccountDropdown from './AccountDropdown';
 
 const Navbar = () => {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -14,9 +15,11 @@ const Navbar = () => {
 
   useEffect(() => setMobileMenuOpen(false), [location.pathname]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    // Leave first: a private page would redirect to the login page.
     navigate('/');
+    const error = await logout();
+    if (error) toast.error(error);
   };
 
   const navItems = [
@@ -74,7 +77,7 @@ const Navbar = () => {
             </button>
             {user ? (
               <AccountDropdown />
-            ) : (
+            ) : !loading && (
               <Link
                 to="/login"
                 className="px-3 py-1 rounded-md text-sm font-medium text-white bg-green-600 hover:bg-green-700 transition-colors duration-300"
@@ -170,7 +173,7 @@ const Navbar = () => {
                   Logout
                 </button>
               </div>
-            ) : (
+            ) : !loading && (
               <Link
                 to="/login"
                 className="block w-full text-center px-4 py-2 rounded-md text-sm font-medium text-white bg-green-600 hover:bg-green-700 transition-colors duration-300"

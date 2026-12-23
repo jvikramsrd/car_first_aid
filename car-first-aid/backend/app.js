@@ -1,10 +1,8 @@
 import express from 'express';
-import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
-import mongoose from 'mongoose';
 import aiDiagnoseRoutes from './routes/aiDiagnose.js';
 import authRoutes from './routes/auth.js';
 import diagnosisRoutes from './routes/diagnosisRoutes.js';
@@ -12,7 +10,7 @@ import mechanicsRoutes from './routes/mechanics.js';
 import partsRoutes from './routes/parts.js';
 import towingRoutes from './routes/towing.js';
 import { isAIConfigured } from './services/aiService.js';
-import { requireDB } from './config/db.js';
+import { getDBStatus, requireDB } from './config/db.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
 const app = express();
@@ -27,20 +25,18 @@ if (process.env.NODE_ENV !== 'test') {
 app.use(helmet());
 app.use(compression());
 
-// The frontend is served from the same origin. Set CORS_ORIGIN (comma
-// separated) only if it is hosted elsewhere.
-const origins = (process.env.CORS_ORIGIN || '').split(',').map((o) => o.trim()).filter(Boolean);
-app.use(cors({ origin: origins.length > 0 ? origins : false }));
+// Responses are personal; nothing on the way may store them.
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
   res.json({
     status: 'ok',
     uptime: process.uptime(),
     services: {
-      database: !process.env.MONGODB_URI
-        ? 'not configured'
-        : mongoose.connection.readyState === 1 ? 'connected' : 'not connected',
-      accounts: process.env.JWT_SECRET ? 'configured' : 'not configured',
+      database: await getDBStatus(),
       ai: isAIConfigured() ? 'configured' : 'not configured (using built-in knowledge base)'
     }
   });
@@ -56,12 +52,14 @@ const limiter = (limit) =>
   });
 
 app.use('/api', limiter(300));
-app.use(['/api/auth/login', '/api/auth/register', '/api/ai-diagnose'], limiter(30));
+for (const path of ['/api/auth/login', '/api/auth/register', '/api/ai-diagnose']) {
+  app.use(path, limiter(30));
+}
 
 app.use(express.json({ limit: '10kb' }));
 
 app.use('/api/ai-diagnose', aiDiagnoseRoutes);
-app.use('/api/auth', requireDB, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/diagnosis', requireDB, diagnosisRoutes);
 app.use('/api/mechanics', requireDB, mechanicsRoutes);
 app.use('/api/parts', requireDB, partsRoutes);

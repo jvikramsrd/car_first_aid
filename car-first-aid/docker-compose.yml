@@ -1,4 +1,4 @@
-# Usage: copy .env.example to .env, set JWT_SECRET, then: docker compose up --build
+# Usage: docker compose up --build. Optional settings: see .env.example
 services:
   frontend:
     build: ./frontend
@@ -18,7 +18,6 @@ services:
     build: ./backend
     environment:
       MONGODB_URI: mongodb://mongodb:27017/car-first-aid
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -hex 64)}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_API_KEY: ${AI_API_KEY:-}

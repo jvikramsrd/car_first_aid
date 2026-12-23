@@ -4,10 +4,8 @@ import connectDB from './config/db.js';
 import mongoose from 'mongoose';
 import Logger from './utils/logger.js';
 
-for (const name of ['MONGODB_URI', 'JWT_SECRET']) {
-  if (!process.env[name]) {
-    Logger.warn(`${name} is not set: accounts, history, mechanics and parts will be unavailable`);
-  }
+if (!process.env.MONGODB_URI) {
+  Logger.warn('MONGODB_URI is not set: accounts, history, mechanics and parts will be unavailable');
 }
 
 const port = process.env.PORT || 5000;

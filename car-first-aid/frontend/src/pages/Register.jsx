@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
-
+import PasswordField from '../components/PasswordField';
 
 // Animation variants
 const containerVariants = {
@@ -37,7 +37,7 @@ const Register = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
-  const navigate = useNavigate();
+  const location = useLocation();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -63,12 +63,10 @@ const Register = () => {
       email: formData.email,
       password: formData.password
     });
-    setLoading(false);
-
+    // On success the route redirects, see GuestRoute.
     if (errorMessage) {
+      setLoading(false);
       setError(errorMessage);
-    } else {
-      navigate('/');
     }
   };
 
@@ -101,6 +99,7 @@ const Register = () => {
             Or{' '}
             <Link 
               to="/login" 
+              state={location.state}
               className="link"
             >
               sign in to your account
@@ -176,19 +175,14 @@ const Register = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.7 }}
             >
-              <label htmlFor="password" className="block text-sm font-medium body-text">
-                Password
-              </label>
-              <input
+              <PasswordField
                 id="password"
-                name="password"
-                type="password"
+                label="Password"
+                hint="At least 8 characters"
                 autoComplete="new-password"
-                minLength={6}
-                required
+                minLength={8}
                 value={formData.password}
                 onChange={handleChange}
-                className="field mt-1"
                 placeholder="Enter your password"
               />
             </motion.div>
@@ -198,19 +192,13 @@ const Register = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.8 }}
             >
-              <label htmlFor="confirmPassword" className="block text-sm font-medium body-text">
-                Confirm Password
-              </label>
-              <input
+              <PasswordField
                 id="confirmPassword"
-                name="confirmPassword"
-                type="password"
+                label="Confirm Password"
                 autoComplete="new-password"
-                minLength={6}
-                required
+                minLength={8}
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                className="field mt-1"
                 placeholder="Confirm your password"
               />
             </motion.div>

@@ -20,16 +20,26 @@ const text = (label, max) =>
 
 const email = text('Email', 254).toLowerCase().email('Please enter a valid email');
 
+// bcrypt ignores everything after 72 bytes.
+const newPassword = z
+  .string({ error: 'Password is required' })
+  .min(8, 'Password must be at least 8 characters long')
+  .refine((v) => Buffer.byteLength(v) <= 72, 'Password is too long');
+
+const existingPassword = z
+  .string({ error: 'Password is required' })
+  .min(1, 'Password is required')
+  .max(200, 'Password is too long');
+
 export const schemas = {
-  login: z.object({ email, password: z.string({ error: 'Password is required' }).min(1, 'Password is required') }),
+  login: z.object({ email, password: existingPassword }),
   register: z.object({
     name: text('Name', 50).refine((v) => v.length >= 2, 'Name must be at least 2 characters long'),
     email,
-    password: z
-      .string({ error: 'Password is required' })
-      .min(6, 'Password must be at least 6 characters long')
-      .max(72, 'Password cannot exceed 72 characters')
+    password: newPassword
   }),
+  changePassword: z.object({ currentPassword: existingPassword, newPassword }),
+  deleteAccount: z.object({ password: existingPassword }),
   diagnose: z.object({
     symptom: text('Symptom', 100),
     details: text('Details', 2000),

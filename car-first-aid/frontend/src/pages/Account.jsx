@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import { API_URL, getErrorMessage } from '../config/api';
 import { useNavigate } from 'react-router-dom';
 import { FaHistory, FaUser, FaCar, FaCalendarAlt, FaExclamationTriangle } from 'react-icons/fa';
+import AccountSecurity from '../components/AccountSecurity';
 import { motion, AnimatePresence } from 'framer-motion';
 
 
@@ -374,6 +375,8 @@ const Account = () => {
           </AnimatePresence>
         )}
       </motion.div>
+
+      <AccountSecurity />
     </motion.div>
   );
 };

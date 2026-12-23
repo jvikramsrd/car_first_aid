@@ -14,14 +14,14 @@ Needs Node 22 and a MongoDB.
 
 ```bash
 npm run install:all
-cp car-first-aid/backend/.env.example car-first-aid/backend/.env   # then set JWT_SECRET
+cp car-first-aid/backend/.env.example car-first-aid/backend/.env
 npm run dev --prefix car-first-aid/backend
 npm run dev --prefix car-first-aid/frontend                        # in a second terminal
 ```
 
 Open http://localhost:5173. Vite forwards `/api` to the backend on port 5000.
 
-`npm run seed --prefix car-first-aid/backend` **replaces** all mechanics and parts with sample data. The samples are made up, phone numbers included, so do not run it against a production database.
+`npm run seed --prefix car-first-aid/backend` adds sample mechanics and parts. The samples are made up, phone numbers included, so do not use them in production. It leaves existing data alone unless you add `-- --replace`.
 
 `npm run make-admin --prefix car-first-aid/backend -- you@example.com` makes a registered user an admin. Only admins can add mechanics, parts and towing services.
 
@@ -35,20 +35,20 @@ npm run lint
 
 ## Deploy to Vercel
 
-The project's Root Directory must be the repository root. Set these under Settings → Environment Variables, then redeploy:
+The project's Root Directory must be the repository root. To connect a database, install [MongoDB Atlas](https://vercel.com/marketplace/mongodbatlas/atlas) from the Vercel Marketplace, pick the free cluster and connect it to the project. This sets `MONGODB_URI`. Then redeploy.
+
+All environment variables (Settings → Environment Variables):
 
 | Variable | |
 | --- | --- |
-| `MONGODB_URI` | MongoDB Atlas connection string, including the database name. Atlas must allow connections from anywhere (`0.0.0.0/0`), as Vercel has no fixed IPs. |
-| `JWT_SECRET` | `openssl rand -hex 64` |
+| `MONGODB_URI` | MongoDB connection string. The database is called `car-first-aid` unless the string names another. If you create the Atlas cluster yourself, its Network Access list must allow `0.0.0.0/0`, as Vercel has no fixed IPs. |
 | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | Optional. Any OpenAI-compatible API, for AI diagnoses. |
 
-`/api/health` shows which of these the deployment has picked up.
+`/api/health` shows whether the database is connected, and if not, what to fix.
 
 ## Deploy with Docker
 
 ```bash
 cd car-first-aid
-cp .env.example .env   # then set JWT_SECRET
 docker compose up --build -d
 ```

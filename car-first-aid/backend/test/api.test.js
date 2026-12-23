@@ -6,10 +6,10 @@ import request from 'supertest';
 
 process.env.NODE_ENV = 'test';
 delete process.env.MONGODB_URI;
-delete process.env.JWT_SECRET;
 delete process.env.AI_BASE_URL;
 
 const { default: app } = await import('../app.js');
+const db = await import('../config/db.js');
 const { parseDiagnosis } = await import('../services/aiService.js');
 
 const problem = {
@@ -32,8 +32,8 @@ describe('without a database or AI provider', () => {
     assert.ok(body.data.causes.includes('Air in brake lines'));
   });
 
-  it('diagnoses as a guest when the token cannot be checked', async () => {
-    await request(app).post('/api/ai-diagnose').set('Authorization', 'Bearer x').send(problem).expect(200);
+  it('diagnoses as a guest when the session cannot be checked', async () => {
+    await request(app).post('/api/ai-diagnose').set('Cookie', 'cfa_session=x').send(problem).expect(200);
   });
 
   it('uses the check-engine guidance for warning lights', async () => {
@@ -53,6 +53,10 @@ describe('without a database or AI provider', () => {
   it('answers 503 on database routes and 404 on unknown ones', async () => {
     await request(app).get('/api/parts').expect(503);
     await request(app).post('/api/auth/login').send({ email: 'a@b.co', password: 'secret1' }).expect(503);
+    const { body } = await request(app).get('/api/auth/session').expect(200);
+    assert.equal(body.data, null);
+    const out = await request(app).post('/api/auth/logout').set('Cookie', 'cfa_session=x').expect(503);
+    assert.match(out.headers['set-cookie'][0], /cfa_session=;/);
     await request(app).get('/api/nope').expect(404);
   });
 });
@@ -103,11 +107,23 @@ describe('AI provider', () => {
 const testUri = process.env.TEST_MONGODB_URI;
 
 describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not set' }, () => {
-  let token;
-  const auth = (req, t = token) => req.set('Authorization', `Bearer ${t}`);
+  const user = { name: 'Test', email: 'Some.One+car@Example.com', password: 'correct horse' };
+  const credentials = { email: 'some.one+car@example.com', password: user.password };
+  const browser = () => request.agent(app);
+  const login = async (body = credentials) => {
+    const agent = browser();
+    await agent.post('/api/auth/login').send(body).expect(200);
+    return agent;
+  };
+  const whoAmI = async (agent) => (await agent.get('/api/auth/session').expect(200)).body.data;
+  const register = async (name) => {
+    const agent = browser();
+    const body = { name, email: `${name}@example.com`, password: 'correct horse' };
+    await agent.post('/api/auth/register').send(body).expect(201);
+    return { agent, body };
+  };
 
   before(async () => {
-    process.env.JWT_SECRET = 'test-secret';
     const uri = new URL(testUri);
     uri.pathname = '/car-first-aid-test';
     process.env.MONGODB_URI = uri.toString();
@@ -121,42 +137,121 @@ describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not s
     await mongoose.disconnect();
   });
 
-  it('registers without letting the caller choose a role', async () => {
-    const user = { name: 'Test', email: 'Some.One+car@Example.com', password: 'secret1', role: 'admin' };
-    const { body } = await request(app).post('/api/auth/register').send(user).expect(201);
-    assert.equal(body.data.role, 'user');
-    assert.equal(body.data.password, undefined);
-    token = body.token;
-    await request(app).post('/api/auth/register').send(user).expect(409);
+  it('reports a working connection', async () => {
+    const { body } = await request(app).get('/api/health').expect(200);
+    assert.equal(body.services.database, 'connected');
   });
 
-  it('logs in and rejects bad credentials', async () => {
-    const login = (password) =>
-      request(app).post('/api/auth/login').send({ email: 'some.one+car@example.com', password });
-    await login('secret1').expect(200);
-    await login('wrong').expect(401);
-    await login({ $ne: null }).expect(400);
-    const { body } = await auth(request(app).get('/api/auth/profile')).expect(200);
-    assert.ok(body.data.createdAt);
-    await auth(request(app).get('/api/auth/profile'), 'bad').expect(401);
+  it('registers without letting the caller choose a role', async () => {
+    const agent = browser();
+    const { body } = await agent.post('/api/auth/register').send({ ...user, role: 'admin' }).expect(201);
+    assert.equal(body.data.role, 'user');
+    assert.equal(body.data.password, undefined);
+    assert.equal((await whoAmI(agent)).email, credentials.email);
+    await agent.post('/api/auth/register').send(user).expect(409);
+    await agent.post('/api/auth/register').send({ ...user, email: 'n@example.com', password: 'short' }).expect(400);
+  });
+
+  it('creates one account when the same email signs up twice at once', async () => {
+    const body = { name: 'Twin', email: 'twin@example.com', password: 'correct horse' };
+    const results = await Promise.all([1, 2, 3].map(() => request(app).post('/api/auth/register').send(body)));
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409]);
+  });
+
+  it('keeps the session in a protected cookie and only its hash in the database', async () => {
+    const res = await request(app).post('/api/auth/login')
+      .set('X-Forwarded-Proto', 'https').send(credentials).expect(200);
+    const cookie = res.headers['set-cookie'][0];
+    for (const flag of ['HttpOnly', 'Secure', 'SameSite=Lax']) assert.ok(cookie.includes(flag), flag);
+    const token = cookie.match(/cfa_session=([^;]+)/)[1];
+    assert.ok(!JSON.stringify(res.body).includes(token));
+    const sessions = await mongoose.model('Session').find().lean();
+    assert.ok(sessions.length > 0 && !JSON.stringify(sessions).includes(token));
+  });
+
+  it('rejects bad credentials the same way for known and unknown emails', async () => {
+    const attempt = (body) => request(app).post('/api/auth/login').send(body);
+    const wrong = await attempt({ ...credentials, password: 'wrong' }).expect(401);
+    const unknown = await attempt({ email: 'nobody@example.com', password: 'wrong' }).expect(401);
+    assert.deepEqual(wrong.body, unknown.body);
+    await attempt({ ...credentials, password: { $ne: null } }).expect(400);
+    await attempt({ email: { $ne: null }, password: 'x' }).expect(400);
+  });
+
+  it('blocks repeated guesses, also when they arrive together', async () => {
+    const { body } = await register('guessed');
+    const guess = (password) => request(app).post('/api/auth/login').send({ email: body.email, password });
+    const results = await Promise.all(Array.from({ length: 12 }, () => guess('wrong')));
+    assert.equal(results.filter((r) => r.status === 401).length, 10);
+    assert.equal(results.filter((r) => r.status === 429).length, 2);
+    await guess(body.password).expect(429);
+    await login();
+
+    await mongoose.model('LoginAttempt').updateMany({}, { expiresAt: new Date(0) });
+    await guess(body.password).expect(200);
+  });
+
+  it('ends the session on logout and on expiry', async () => {
+    const agent = await login();
+    const cookie = (await request(app).post('/api/auth/login').send(credentials)).headers['set-cookie'][0].split(';')[0];
+    const history = () => request(app).get('/api/diagnosis/history').set('Cookie', cookie);
+    await history().expect(200);
+    await request(app).post('/api/auth/logout').set('Cookie', cookie).expect(200);
+    await history().expect(401);
+
+    assert.ok(await whoAmI(agent));
+    await mongoose.model('Session').updateMany({}, { expiresAt: new Date(0) });
+    assert.equal(await whoAmI(agent), null);
+    await agent.get('/api/diagnosis/history').expect(401);
+  });
+
+  it('changes the password and logs out other browsers', async () => {
+    const { agent, body } = await register('changer');
+    const other = await login({ email: body.email, password: body.password });
+    const change = (currentPassword, newPassword) =>
+      agent.put('/api/auth/password').send({ currentPassword, newPassword });
+    await change('wrong', 'new password').expect(400);
+    await change(body.password, 'short').expect(400);
+    await change(body.password, 'new password').expect(200);
+    assert.ok(await whoAmI(agent));
+    assert.equal(await whoAmI(other), null);
+    await request(app).post('/api/auth/login').send({ email: body.email, password: body.password }).expect(401);
+
+    const third = await login({ email: body.email, password: 'new password' });
+    const { body: result } = await agent.post('/api/auth/logout-others').expect(200);
+    assert.equal(result.data.count, 1);
+    assert.equal(await whoAmI(third), null);
+    await request(app).post('/api/auth/logout-others').expect(401);
+  });
+
+  it('deletes the account with its history and nobody else\'s', async () => {
+    const { agent, body } = await register('leaver');
+    const stays = await login();
+    for (const a of [agent, stays]) await a.post('/api/ai-diagnose').send(problem).expect(200);
+    const count = () => mongoose.model('Diagnosis').countDocuments();
+    assert.equal(await count(), 2);
+    await agent.delete('/api/auth/account').send({ password: 'wrong' }).expect(400);
+    await agent.delete('/api/auth/account').send({ password: body.password }).expect(200);
+    assert.equal(await count(), 1);
+    assert.equal(await whoAmI(agent), null);
+    await request(app).post('/api/auth/login').send({ email: body.email, password: body.password }).expect(401);
+    await mongoose.model('Diagnosis').deleteMany();
   });
 
   it('saves diagnoses to the history of the logged-in user only', async () => {
-    const { body } = await auth(request(app).post('/api/ai-diagnose')).send(problem).expect(200);
+    const agent = await login();
+    const { body } = await agent.post('/api/ai-diagnose').send(problem).expect(200);
     assert.equal(body.data.saved, true);
 
-    const history = await auth(request(app).get('/api/diagnosis/history')).expect(200);
+    const history = await agent.get('/api/diagnosis/history').expect(200);
     assert.equal(history.body.data.length, 1);
     assert.equal(history.body.data[0].severity, 'high');
 
     const url = `/api/diagnosis/${body.data._id}`;
-    await auth(request(app).get(url)).expect(200);
-    await auth(request(app).get('/api/diagnosis/not-an-id')).expect(400);
+    await agent.get(url).expect(200);
+    await agent.get('/api/diagnosis/not-an-id').expect(400);
     await request(app).get(url).expect(401);
-
-    const other = await request(app)
-      .post('/api/auth/register').send({ name: 'Other', email: 'o@example.com', password: 'secret1' });
-    await auth(request(app).get(url), other.body.token).expect(404);
+    await (await register('other')).agent.get(url).expect(404);
   });
 
   it('finds nearby mechanics and lets only admins add them', async () => {
@@ -166,7 +261,8 @@ describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not s
       location: { type: 'Point', coordinates: [78.48, 17.38] },
       contact: { phone: '+1-555-0100' }
     };
-    const create = () => auth(request(app).post('/api/mechanics')).send(mechanic);
+    const agent = await login();
+    const create = () => agent.post('/api/mechanics').send(mechanic);
     await create().expect(403);
     await mongoose.model('User').updateOne({ email: 'some.one+car@example.com' }, { role: 'admin' });
     await create().expect(201);
@@ -175,5 +271,30 @@ describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not s
     assert.equal((await near({ latitude: 17.38, longitude: 78.48 }).expect(200)).body.count, 1);
     assert.equal((await near({ latitude: 0, longitude: 0 }).expect(200)).body.count, 0);
     await near({ latitude: 'abc', longitude: 1 }).expect(400);
+  });
+});
+
+describe('connection settings', { skip: testUri ? false : 'TEST_MONGODB_URI is not set' }, () => {
+  const { default: connectDB, getDBStatus } = db;
+  after(() => mongoose.disconnect());
+
+  const use = async (uri) => {
+    await mongoose.disconnect();
+    process.env.MONGODB_URI = uri;
+  };
+
+  it('uses its own database when the connection string names none', async () => {
+    await use(` ${new URL('/?retryWrites=true', testUri)} `);
+    assert.equal((await connectDB()).name, 'car-first-aid');
+    await use(new URL('/car-first-aid-test', testUri).toString());
+    assert.equal((await connectDB()).name, 'car-first-aid-test');
+  });
+
+  it('says what is wrong with a bad connection string', async () => {
+    await use('not a connection string');
+    assert.match(await getDBStatus(), /not a valid/);
+    const { host } = new URL(testUri);
+    await use(`mongodb://someone:wrong@${host}/`);
+    assert.match(await getDBStatus(), /wrong username or password/);
   });
 });

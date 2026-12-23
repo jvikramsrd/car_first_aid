@@ -1,10 +1,4 @@
-import mongoose from 'mongoose';
-import dotenv from 'dotenv';
-import Part from '../models/part.js';
-
-dotenv.config();
-
-const sampleParts = [
+export default [
   {
     name: 'Front Brake Pads',
     description: 'High-quality ceramic brake pads for reliable stopping power.',
@@ -76,18 +70,3 @@ const sampleParts = [
     featured: false
   }
 ];
-
-async function seedParts() {
-  try {
-    await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/car-first-aid');
-    await Part.deleteMany();
-    await Part.insertMany(sampleParts);
-    console.log('Sample parts inserted successfully!');
-    process.exit();
-  } catch (err) {
-    console.error('Error seeding parts:', err);
-    process.exit(1);
-  }
-}
-
-seedParts();

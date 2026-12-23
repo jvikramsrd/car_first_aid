@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { useAuth } from '../context/AuthContext';
 import { FaUser, FaHistory, FaSignOutAlt } from 'react-icons/fa';
 
@@ -20,9 +21,11 @@ const AccountDropdown = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    // Leave first: a private page would redirect to the login page.
     navigate('/');
+    const error = await logout();
+    if (error) toast.error(error);
   };
 
   return (

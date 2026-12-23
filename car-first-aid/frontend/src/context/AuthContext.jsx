@@ -13,50 +13,33 @@ function useAuth() {
   return context;
 }
 
-// Auth Provider Component
+// The session itself is in a cookie that scripts cannot read, so the server is
+// asked who is logged in.
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [token, setToken] = useState(() => {
-    const storedToken = localStorage.getItem('token');
-    if (storedToken) {
-      axios.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
-    }
-    return storedToken;
-  });
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    delete axios.defaults.headers.common['Authorization'];
-    setToken(null);
-    setUser(null);
-  };
 
   useEffect(() => {
-    const checkAuth = async () => {
-      if (token) {
-        try {
-          const response = await axios.get(`${API_URL}/auth/profile`);
-          setUser(response.data.data);
-        } catch (err) {
-          // Keep the token through outages; drop it only when it is rejected.
-          if (err.response?.status === 401) logout();
-        }
-      }
-      setLoading(false);
-    };
+    // Any 401 means that the session is over.
+    const interceptor = axios.interceptors.response.use(undefined, (err) => {
+      if (err.response?.status === 401) setUser(null);
+      return Promise.reject(err);
+    });
 
-    checkAuth();
-  }, [token]);
+    axios
+      .get(`${API_URL}/auth/session`)
+      .then(({ data }) => setUser(data.data))
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
 
-  // Resolves to null on success, or to an error message to display.
+    return () => axios.interceptors.response.eject(interceptor);
+  }, []);
+
+  // These resolve to null on success, or to an error message to display.
   const authenticate = async (path, payload, fallbackMessage) => {
     try {
       const { data } = await axios.post(`${API_URL}/auth/${path}`, payload);
-      localStorage.setItem('token', data.token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
       setUser(data.data);
-      setToken(data.token);
       return null;
     } catch (err) {
       return getErrorMessage(err, fallbackMessage);
@@ -69,8 +52,29 @@ function AuthProvider({ children }) {
   const register = (userData) =>
     authenticate('register', userData, 'Registration failed. Please try again.');
 
+  const logout = async () => {
+    try {
+      await axios.post(`${API_URL}/auth/logout`);
+    } catch (err) {
+      // Without a response the cookie is still there, and so is the session.
+      if (!err.response) return 'Could not log out. Check your connection and try again.';
+    }
+    setUser(null);
+    return null;
+  };
+
+  const deleteAccount = async (password) => {
+    try {
+      await axios.delete(`${API_URL}/auth/account`, { data: { password } });
+      setUser(null);
+      return null;
+    } catch (err) {
+      return getErrorMessage(err, 'Could not delete your account. Please try again.');
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

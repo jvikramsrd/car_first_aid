@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
-
+import PasswordField from '../components/PasswordField';
 
 // Animation variants
 const containerVariants = {
@@ -33,7 +33,7 @@ const Login = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
-  const navigate = useNavigate();
+  const location = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,12 +41,10 @@ const Login = () => {
     setLoading(true);
 
     const errorMessage = await login({ email, password });
-    setLoading(false);
-
+    // On success the route redirects, see GuestRoute.
     if (errorMessage) {
+      setLoading(false);
       setError(errorMessage);
-    } else {
-      navigate('/');
     }
   };
 
@@ -79,6 +77,7 @@ const Login = () => {
             Or{' '}
             <Link 
               to="/register" 
+              state={location.state}
               className="link"
             >
               create a new account
@@ -132,18 +131,12 @@ const Login = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.6 }}
             >
-              <label htmlFor="password" className="block text-sm font-medium body-text">
-                Password
-              </label>
-              <input
+              <PasswordField
                 id="password"
-                name="password"
-                type="password"
+                label="Password"
                 autoComplete="current-password"
-                required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="field mt-1"
                 placeholder="Enter your password"
               />
             </motion.div>

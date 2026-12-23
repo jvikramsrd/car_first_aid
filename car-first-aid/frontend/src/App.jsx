@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import { ToastContainer } from 'react-toastify';
@@ -20,12 +20,25 @@ const Mechanics = lazy(() => import("./pages/Mechanics"));
 // Separate component for protected routes
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
+  const location = useLocation();
   
   if (loading) {
     return <LoadingSpinner />;
   }
   
-  return user ? children : <Navigate to="/login" />;
+  return user ? children : <Navigate to="/login" replace state={{ from: location.pathname }} />;
+};
+
+// Login and register: once logged in, continue to the page that asked for it
+const GuestRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <LoadingSpinner />;
+  }
+
+  return user ? <Navigate to={location.state?.from || '/'} replace /> : children;
 };
 
 // Separate component for the app content to use hooks properly
@@ -40,8 +53,8 @@ const AppContent = () => {
             <Route path="/" element={<Home />} />
             <Route path="/diagnose" element={<Diagnose />} />
             <Route path="/mechanics" element={<Mechanics />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+            <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
             <Route 
               path="/account" 
               element={

@@ -1,10 +1,4 @@
-import mongoose from 'mongoose';
-import Mechanic from '../models/mechanic.js';
-import dotenv from 'dotenv';
-
-dotenv.config();
-
-const sampleMechanics = [
+export default [
   {
     name: "Hyderabad Auto Clinic",
     location: {
@@ -126,31 +120,3 @@ const sampleMechanics = [
     ]
   }
 ];
-
-const seedMechanics = async () => {
-  try {
-    // Connect to MongoDB
-    const mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/car-first-aid';
-    await mongoose.connect(mongoUri);
-    console.log('Connected to MongoDB');
-
-    // Clear existing mechanics
-    await Mechanic.deleteMany({});
-    console.log('Cleared existing mechanics');
-
-    // Insert sample mechanics
-    const mechanics = await Mechanic.insertMany(sampleMechanics);
-    console.log(`Inserted ${mechanics.length} mechanics`);
-
-    // Create 2D sphere index for location-based queries
-    await Mechanic.collection.createIndex({ location: "2dsphere" });
-    console.log('Created 2dsphere index for location');
-
-    process.exit(0);
-  } catch (error) {
-    console.error('Error seeding mechanics:', error);
-    process.exit(1);
-  }
-};
-
-seedMechanics();
