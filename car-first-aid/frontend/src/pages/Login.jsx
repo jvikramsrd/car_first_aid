@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useTheme } from '../context/ThemeContext';
 import { motion } from 'framer-motion';
 
 
@@ -34,7 +33,6 @@ const Login = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
-  const { theme } = useTheme();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -54,18 +52,18 @@ const Login = () => {
 
   return (
     <motion.div 
-      className={`min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 ${theme === 'dark' ? 'bg-gray-900' : 'bg-[#f7f7fa]'}`}
+      className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 px-4"
       initial="hidden"
       animate="visible"
       variants={containerVariants}
     >
       <motion.div 
-        className={`max-w-md w-full space-y-8 p-8 rounded-2xl shadow-xl ${theme === 'dark' ? 'bg-gray-800/90 border-gray-700/50' : 'bg-white border-[#ececec]'} border`}
+        className="card max-w-md w-full space-y-8 p-6 sm:p-8"
         variants={itemVariants}
       >
         <div>
           <motion.h2 
-            className={`text-center text-3xl font-extrabold ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}
+            className="text-center text-3xl font-extrabold heading"
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
@@ -73,7 +71,7 @@ const Login = () => {
             Sign in to your account
           </motion.h2>
           <motion.p 
-            className={`mt-2 text-center text-sm ${theme === 'dark' ? 'text-blue-300' : 'text-[#6b7280]'}`}
+            className="mt-2 text-center text-sm body-text"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
@@ -81,7 +79,7 @@ const Login = () => {
             Or{' '}
             <Link 
               to="/register" 
-              className={`font-medium ${theme === 'dark' ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-500'}`}
+              className="link"
             >
               create a new account
             </Link>
@@ -97,7 +95,8 @@ const Login = () => {
         >
           {error && (
             <motion.div 
-              className="bg-red-500/10 border border-red-500/20 text-red-500 px-4 py-3 rounded-xl text-sm"
+              role="alert"
+              className="alert text-sm"
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
@@ -106,13 +105,13 @@ const Login = () => {
             </motion.div>
           )}
 
-          <div className="rounded-md shadow-sm space-y-4">
+          <div className="space-y-4">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.5 }}
             >
-              <label htmlFor="email" className={`block text-sm font-medium ${theme === 'dark' ? 'text-blue-300' : 'text-gray-700'}`}>
+              <label htmlFor="email" className="block text-sm font-medium body-text">
                 Email address
               </label>
               <input
@@ -123,11 +122,7 @@ const Login = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={`mt-1 block w-full px-4 py-3 rounded-xl border ${
-                  theme === 'dark'
-                    ? 'bg-gray-700/50 border-gray-600/50 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500' 
-                    : 'border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500'
-                }`}
+                className="field mt-1"
                 placeholder="Enter your email"
               />
             </motion.div>
@@ -137,7 +132,7 @@ const Login = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.6 }}
             >
-              <label htmlFor="password" className={`block text-sm font-medium ${theme === 'dark' ? 'text-blue-300' : 'text-gray-700'}`}>
+              <label htmlFor="password" className="block text-sm font-medium body-text">
                 Password
               </label>
               <input
@@ -148,11 +143,7 @@ const Login = () => {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`mt-1 block w-full px-4 py-3 rounded-xl border ${
-                  theme === 'dark'
-                    ? 'bg-gray-700/50 border-gray-600/50 text-white placeholder-gray-400 focus:border-blue-500 focus:ring-blue-500' 
-                    : 'border-gray-300 text-gray-900 placeholder-gray-500 focus:border-blue-500 focus:ring-blue-500'
-                }`}
+                className="field mt-1"
                 placeholder="Enter your password"
               />
             </motion.div>
@@ -166,11 +157,7 @@ const Login = () => {
             <motion.button
               type="submit"
               disabled={loading}
-              className={`group relative w-full flex justify-center py-3 px-4 border border-transparent rounded-xl text-sm font-medium text-white ${
-                theme === 'dark' 
-                  ? 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500' 
-                  : 'bg-blue-500 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500'
-              }`}
+              className="btn btn-primary w-full"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >

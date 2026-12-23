@@ -20,3 +20,109 @@
     @apply outline outline-2 outline-offset-2 outline-blue-500;
   }
 }
+
+/* The shared look. Both themes live here, so pages only name the element. */
+@layer components {
+  .page {
+    @apply w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-16 py-8;
+  }
+
+  .page-title {
+    @apply text-4xl sm:text-5xl font-bold uppercase text-center mb-10 text-[#23272f];
+    letter-spacing: 1.5px;
+  }
+
+  .title-main {
+    @apply dark:bg-clip-text dark:text-transparent;
+  }
+
+  .dark .title-main {
+    background-image: linear-gradient(45deg, #e57373, #ffd700);
+  }
+
+  .title-accent {
+    @apply bg-gradient-to-r from-blue-400 to-blue-600 bg-clip-text text-transparent;
+  }
+
+  .card {
+    @apply rounded-2xl border shadow-xl bg-white border-[#ececec] dark:bg-gray-800/90 dark:border-gray-300/80;
+  }
+
+  .panel {
+    @apply rounded-xl border bg-[#fafbfc] border-[#ececec] dark:bg-gray-900/90 dark:border-gray-300/80;
+  }
+
+  .heading {
+    @apply text-[#23272f] dark:text-blue-100;
+  }
+
+  .body-text {
+    @apply text-gray-600 dark:text-blue-200;
+  }
+
+  .field {
+    @apply block w-full px-4 py-3 rounded-xl border bg-[#fafbfc] border-gray-300 text-gray-900 placeholder-gray-500
+      focus:border-blue-500 focus:ring-blue-500
+      dark:bg-gray-900/90 dark:border-gray-500 dark:text-blue-100 dark:placeholder-gray-400;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl border border-transparent
+      text-sm font-semibold uppercase text-center transition-all duration-300
+      hover:-translate-y-0.5 disabled:opacity-50 disabled:pointer-events-none;
+    letter-spacing: 1px;
+  }
+
+  .btn svg {
+    @apply shrink-0;
+  }
+
+  .btn-lg {
+    @apply px-8 py-4 text-base;
+  }
+
+  .btn-primary {
+    @apply text-white bg-blue-600 hover:bg-blue-700 shadow-md;
+  }
+
+  .btn-secondary {
+    @apply bg-white border-gray-300 text-blue-600 hover:bg-gray-50 shadow-sm
+      dark:bg-gray-900/60 dark:border-gray-300/80 dark:text-blue-100 dark:hover:bg-gray-700;
+  }
+
+  .btn-dark {
+    @apply text-white bg-gray-800 hover:bg-gray-700 shadow-md;
+  }
+
+  .dark .btn-primary,
+  .dark .btn-dark,
+  .dark .tile {
+    background-image: linear-gradient(45deg, #e57373, #b71c1c);
+  }
+
+  .dark .btn-primary:hover,
+  .dark .btn-dark:hover,
+  .dark .tile:hover {
+    background-image: linear-gradient(45deg, #ef8a8a, #c62828);
+    box-shadow: 0 6px 12px rgba(229, 115, 115, 0.3);
+  }
+
+  .tile {
+    @apply rounded-xl border uppercase font-semibold transition-all duration-300
+      bg-white border-[#e0e0e0] text-[#23272f] hover:border-blue-400 hover:text-blue-600 hover:shadow-md
+      dark:border-gray-300/80 dark:text-blue-100 dark:hover:text-white;
+    letter-spacing: 1px;
+  }
+
+  .btn-toggle {
+    @apply inline-flex items-center justify-center p-2 rounded-md bg-[#e57373] text-white hover:bg-[#ef8a8a] transition-colors duration-300;
+  }
+
+  .link {
+    @apply font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300;
+  }
+
+  .alert {
+    @apply bg-[#ffeaea] border border-[#e57373] text-[#b71c1c] p-4 rounded-xl;
+  }
+}

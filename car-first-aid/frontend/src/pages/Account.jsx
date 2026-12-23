@@ -90,7 +90,7 @@ const Account = () => {
 
   return (
     <motion.div 
-      className={`container mx-auto px-6 py-12 ${theme === 'dark' ? '' : 'bg-[#f7f7fa]'}`}
+      className="page"
       initial="hidden"
       animate="visible"
       variants={containerVariants}
@@ -98,7 +98,7 @@ const Account = () => {
       {/* User Profile Section */}
       <motion.div 
         variants={itemVariants}
-        className={`backdrop-blur-xl p-8 rounded-2xl shadow-xl border mb-8 ${theme === 'dark' ? 'bg-gray-800/90 border-gray-700/50' : 'bg-white border-[#ececec]'}`}
+        className="card p-6 sm:p-8 mb-8"
       >
         <div className="flex items-center gap-6">
           <motion.div 
@@ -110,15 +110,15 @@ const Account = () => {
           </motion.div>
           <div>
             <motion.h1 
-              className={`text-3xl font-bold ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}
+              className="text-2xl sm:text-3xl font-bold uppercase tracking-wide heading break-words"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2 }}
             >
-              {user.name}
+              <span className="title-main">{user.name}</span>
             </motion.h1>
             <motion.p 
-              className={theme === 'dark' ? 'text-blue-300' : 'text-[#6b7280]'}
+              className="body-text"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.3 }}
@@ -126,7 +126,7 @@ const Account = () => {
               {user.email}
             </motion.p>
             <motion.p 
-              className={`text-sm mt-2 ${theme === 'dark' ? 'text-blue-300' : 'text-[#6b7280]'}`}
+              className="text-sm mt-2 body-text"
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.4 }}
@@ -140,7 +140,7 @@ const Account = () => {
       {/* Stats Section */}
       <motion.div 
         variants={itemVariants}
-        className={`backdrop-blur-xl p-8 rounded-2xl shadow-xl border mb-8 ${theme === 'dark' ? 'bg-gray-800/90 border-gray-700/50' : 'bg-white border-[#ececec]'}`}
+        className="card p-6 sm:p-8 mb-8"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <motion.div 
@@ -150,8 +150,8 @@ const Account = () => {
           >
             <FaCar className="text-2xl text-blue-400" />
             <div>
-              <p className={`text-sm ${theme === 'dark' ? 'text-blue-300' : 'text-[#6b7280]'}`}>Total Diagnoses</p>
-              <p className={`text-2xl font-bold ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>{pastDiagnoses.length}</p>
+              <p className="text-sm body-text">Total Diagnoses</p>
+              <p className="text-2xl font-bold heading">{pastDiagnoses.length}</p>
             </div>
           </motion.div>
           <motion.div 
@@ -186,11 +186,11 @@ const Account = () => {
       {/* Past Diagnoses Section */}
       <motion.div 
         variants={itemVariants}
-        className={`backdrop-blur-xl p-8 rounded-2xl shadow-xl border ${theme === 'dark' ? 'bg-gray-800/90 border-gray-700/50' : 'bg-white border-[#ececec]'}`}
+        className="card p-6 sm:p-8"
       >
         <div className="flex items-center gap-4 mb-8">
           <FaHistory className="text-2xl text-blue-400" />
-          <h2 className={`text-2xl font-bold ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>Diagnosis History</h2>
+          <h2 className="text-2xl font-bold heading">Diagnosis History</h2>
         </div>
 
         {loading ? (
@@ -227,11 +227,7 @@ const Account = () => {
               {pastDiagnoses.map((diagnosis, index) => (
                 <motion.div
                 key={diagnosis._id}
-                  className={`p-6 rounded-xl border transition-all duration-300 ${
-                    theme === 'dark' 
-                      ? 'bg-gray-800/90 border-gray-700/50 hover:border-blue-400/30' 
-                      : 'bg-white border-[#ececec] hover:border-blue-500/30'
-                  }`}
+                  className="p-4 sm:p-6 rounded-xl border bg-white border-[#ececec] dark:bg-gray-800/90 dark:border-gray-300/80"
                   variants={cardVariants}
                   initial="hidden"
                   animate="visible"
@@ -241,7 +237,7 @@ const Account = () => {
                 <div className="flex justify-between items-start mb-4">
                   <div>
                       <motion.h3 
-                        className={`text-xl font-semibold mb-2 ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}
+                        className="text-xl font-semibold mb-2 heading"
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.2 }}
@@ -249,7 +245,7 @@ const Account = () => {
                       {diagnosis.symptom}
                       </motion.h3>
                       <motion.p 
-                        className={`text-sm ${theme === 'dark' ? 'text-blue-300' : 'text-gray-500'}`}
+                        className="text-sm body-text"
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ delay: 0.3 }}
@@ -258,7 +254,7 @@ const Account = () => {
                       </motion.p>
                       {diagnosis.carDetails && (
                         <motion.p 
-                          className={`text-sm mt-1 ${theme === 'dark' ? 'text-blue-300' : 'text-gray-500'}`}
+                          className="text-sm mt-1 body-text"
                           initial={{ opacity: 0, x: -20 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: 0.4 }}
@@ -284,8 +280,8 @@ const Account = () => {
                     transition={{ delay: 0.6 }}
                   >
                   <div>
-                      <h4 className={`text-lg font-semibold mb-2 ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>Problem Description</h4>
-                      <p className={`${theme === 'dark' ? 'text-blue-200' : 'text-gray-700'}`}>{diagnosis.details}</p>
+                      <h4 className="text-lg font-semibold mb-2 heading">Problem Description</h4>
+                      <p className="body-text">{diagnosis.details}</p>
                 </div>
 
                     {diagnosis.causes && diagnosis.causes.length > 0 && (
@@ -294,12 +290,12 @@ const Account = () => {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.7 }}
                       >
-                        <h4 className={`text-lg font-semibold mb-2 ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>Possible Causes</h4>
+                        <h4 className="text-lg font-semibold mb-2 heading">Possible Causes</h4>
                         <ul className="list-disc pl-6 space-y-2">
                           {diagnosis.causes.map((cause, idx) => (
                             <motion.li 
                               key={idx} 
-                              className={`${theme === 'dark' ? 'text-blue-200' : 'text-gray-700'}`}
+                              className="body-text"
                               initial={{ opacity: 0, x: -20 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ delay: 0.8 + idx * 0.1 }}
@@ -317,12 +313,12 @@ const Account = () => {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.9 }}
                       >
-                        <h4 className={`text-lg font-semibold mb-2 ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>Recommended Solutions</h4>
+                        <h4 className="text-lg font-semibold mb-2 heading">Recommended Solutions</h4>
                         <ul className="list-disc pl-6 space-y-2">
                           {diagnosis.solutions.map((solution, idx) => (
                             <motion.li 
                               key={idx} 
-                              className={`${theme === 'dark' ? 'text-blue-200' : 'text-gray-700'}`}
+                              className="body-text"
                               initial={{ opacity: 0, x: -20 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ delay: 1.0 + idx * 0.1 }}
@@ -340,8 +336,8 @@ const Account = () => {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 1.1 }}
                       >
-                        <h4 className={`text-lg font-semibold mb-2 ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>Estimated Cost</h4>
-                        <p className={`${theme === 'dark' ? 'text-blue-200' : 'text-gray-700'}`}>{diagnosis.estimatedCost}</p>
+                        <h4 className="text-lg font-semibold mb-2 heading">Estimated Cost</h4>
+                        <p className="body-text">{diagnosis.estimatedCost}</p>
                       </motion.div>
                     )}
 
@@ -351,8 +347,8 @@ const Account = () => {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 1.2 }}
                       >
-                        <h4 className={`text-lg font-semibold mb-2 ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>Safety Implications</h4>
-                        <p className={`${theme === 'dark' ? 'text-blue-200' : 'text-gray-700'}`}>{diagnosis.safetyImplications}</p>
+                        <h4 className="text-lg font-semibold mb-2 heading">Safety Implications</h4>
+                        <p className="body-text">{diagnosis.safetyImplications}</p>
                       </motion.div>
                     )}
 
@@ -364,11 +360,7 @@ const Account = () => {
                     >
                       <motion.button
                         onClick={() => navigate(`/diagnose?id=${diagnosis._id}`)}
-                        className={`px-4 py-2 rounded-xl ${
-                          theme === 'dark' 
-                            ? 'bg-blue-600 hover:bg-blue-700 text-white' 
-                            : 'bg-blue-500 hover:bg-blue-600 text-white'
-                        }`}
+                        className="btn btn-primary"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                       >

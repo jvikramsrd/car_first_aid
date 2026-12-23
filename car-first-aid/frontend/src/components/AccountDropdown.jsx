@@ -30,14 +30,14 @@ const AccountDropdown = () => {
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
-        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gray-800/80 hover:bg-gray-700/80 border border-gray-700/50 hover:border-blue-400/30 transition-all duration-300"
+        className="btn btn-dark px-4 py-2 max-w-[14rem]"
       >
-        <FaUser className="text-blue-400" />
-        <span className="text-gray-200">{user?.name || 'Account'}</span>
+        <FaUser className="shrink-0 text-blue-400 dark:text-white" />
+        <span className="truncate">{user?.name || 'Account'}</span>
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-48 rounded-xl bg-gray-800/95 backdrop-blur-xl border border-gray-700/50 shadow-lg py-2 z-50">
+        <div className="absolute right-0 mt-2 w-56 rounded-xl bg-gray-800/95 backdrop-blur-xl border border-gray-700/50 shadow-lg py-2 z-50">
           <Link
             to="/account"
             onClick={() => setIsOpen(false)}

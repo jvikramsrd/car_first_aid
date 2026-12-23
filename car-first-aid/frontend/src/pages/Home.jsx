@@ -36,13 +36,13 @@ const Home = () => {
   ];
 
   return (
-    <div className={`min-h-screen ${theme === 'dark' ? 'bg-gray-900' : 'bg-[#f7f7fa]'}`}>
+    <div className="max-w-7xl mx-auto p-4 sm:p-8">
       {/* Hero Section */}
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: 'easeOut' }}
-        className={`relative min-h-[80vh] flex items-center ${theme === 'dark' ? '' : 'bg-white rounded-2xl shadow-md border border-[#ececec]'}`}
+        className={`relative min-h-[80vh] flex items-center rounded-2xl overflow-hidden border shadow-md py-12 ${theme === 'dark' ? 'border-gray-300/80' : 'bg-white border-[#ececec]'}`}
       >
         <div className={`absolute inset-0 ${
           theme === 'dark'
@@ -54,11 +54,11 @@ const Home = () => {
         <div className="container mx-auto px-6 relative z-10">
           <div className="flex flex-col md:flex-row items-center gap-12">
             <div className="md:w-1/2">
-              <h1 className={`text-5xl md:text-6xl font-bold mb-6 leading-tight ${
-                theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'
-              }`}>
-                CAR TROUBLE?<br />
-                WE'VE GOT YOU COVERED
+              <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold mb-6 leading-tight lg:leading-none uppercase tracking-wide heading">
+                <span className="title-main">
+                  Car trouble?<br />
+                  We've got you covered
+                </span>
               </h1>
               <p className={`text-xl mb-8 ${
                 theme === 'dark' ? 'text-blue-200' : 'text-[#6b7280]'
@@ -68,17 +68,13 @@ const Home = () => {
               <div className="flex flex-col sm:flex-row gap-4">
                 <Link 
                   to="/diagnose" 
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-lg text-center transition-all duration-300 text-lg shadow-sm"
+                  className="btn btn-lg btn-primary"
                 >
                   Diagnose Now
                 </Link>
                 <Link 
                   to="/mechanics" 
-                  className={`font-bold py-4 px-8 rounded-lg text-center transition-all duration-300 text-lg border shadow-sm ${
-                    theme === 'dark'
-                      ? 'bg-gray-800 hover:bg-gray-700 text-blue-300 border-blue-400/30'
-                      : 'bg-white hover:bg-gray-50 text-blue-600 border-[#ececec]'
-                  }`}
+                  className="btn btn-lg btn-secondary"
                 >
                   Find Mechanics
                 </Link>
@@ -101,22 +97,22 @@ const Home = () => {
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
+        viewport={{ once: true, amount: 0.1 }}
         transition={{ duration: 0.7, ease: 'easeOut' }}
-        className={`py-20 ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'}`}
+        className="card mt-8 py-16"
       >
         <div className="container mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
             {features.map((feature, index) => (
               <motion.div
                 key={index}
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, amount: 0.3 }}
+                viewport={{ once: true, amount: 0.1 }}
                 transition={{ duration: 0.5 + index * 0.1, ease: 'easeOut' }}
-                className={`p-8 rounded-2xl border backdrop-blur-sm transition-all duration-300 group shadow-sm ${
+                className={`p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300 group shadow-sm ${
                   theme === 'dark'
-                    ? 'bg-gray-800/50 border-gray-700 hover:border-blue-400/30'
+                    ? 'bg-gray-900/60 border-gray-500 hover:border-blue-400'
                     : 'bg-white border-[#ececec] hover:border-blue-400'
                 }`}
               >
@@ -141,9 +137,9 @@ const Home = () => {
       <motion.div
         initial={{ opacity: 0, y: 40 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
+        viewport={{ once: true, amount: 0.1 }}
         transition={{ duration: 0.7, ease: 'easeOut' }}
-        className={`py-16 ${theme === 'dark' ? 'bg-gray-900' : 'bg-[#f7f7fa]'}`}
+        className="card mt-8 py-16"
       >
         <div className="container mx-auto px-6">
           <h2 className={`text-3xl font-bold text-center mb-12 ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>
@@ -168,11 +164,11 @@ const Home = () => {
                 key={index}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.3 }}
+                viewport={{ once: true, amount: 0.1 }}
                 transition={{ duration: 0.5 + index * 0.1, ease: 'easeOut' }}
                 className={`p-6 rounded-xl border transition-all duration-300 ${
                   theme === 'dark'
-                    ? 'bg-gray-800 border-gray-700 hover:border-blue-400/30'
+                    ? 'bg-gray-900/60 border-gray-500 hover:border-blue-400'
                     : 'bg-white border-gray-200 hover:border-blue-400'
                 }`}
               >
@@ -190,9 +186,9 @@ const Home = () => {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         whileInView={{ opacity: 1, scale: 1 }}
-        viewport={{ once: true, amount: 0.3 }}
+        viewport={{ once: true, amount: 0.1 }}
         transition={{ duration: 0.7, ease: 'easeOut' }}
-        className={`py-16 relative overflow-hidden ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'}`}
+        className="card mt-8 py-16 relative overflow-hidden"
       >
         <div className="container mx-auto px-6 text-center relative z-10">
           <h2 className={`text-3xl font-bold mb-6 ${theme === 'dark' ? 'text-blue-100' : 'text-[#23272f]'}`}>
@@ -200,7 +196,7 @@ const Home = () => {
           </h2>
           <Link 
             to="/diagnose" 
-            className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg transition-all duration-300 shadow-sm"
+            className="btn btn-lg btn-primary"
           >
             Get Started Now
           </Link>

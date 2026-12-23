@@ -67,11 +67,7 @@ const Navbar = () => {
           <div className="hidden md:ml-6 md:flex md:items-center space-x-4">
             <button
               onClick={toggleTheme}
-              className={`p-2 rounded-md transition-colors duration-300 ${
-                theme === 'dark'
-                  ? 'text-gray-300 hover:text-yellow-400 hover:bg-gray-800'
-                  : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
-              }`}
+              className="btn-toggle"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <FaSun className="w-5 h-5" /> : <FaMoon className="w-5 h-5" />}
