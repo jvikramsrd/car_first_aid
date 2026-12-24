@@ -139,6 +139,11 @@ const Login = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
               />
+              <p className="mt-2 text-right text-sm">
+                <Link to="/forgot-password" state={{ email }} className="link">
+                  Forgot your password?
+                </Link>
+              </p>
             </motion.div>
             </div>
 

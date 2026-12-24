@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-// Counts password guesses per account and address. It lives in the database
+// Counts password guesses and reset emails, see services/throttle.js. It lives in the database
 // because serverless instances do not share memory.
 const loginAttemptSchema = new mongoose.Schema({
   _id: String,

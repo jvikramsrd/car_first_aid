@@ -10,6 +10,7 @@ import mechanicsRoutes from './routes/mechanics.js';
 import partsRoutes from './routes/parts.js';
 import towingRoutes from './routes/towing.js';
 import { isAIConfigured } from './services/aiService.js';
+import { getMailStatus } from './services/mailer.js';
 import { getDBStatus, requireDB } from './config/db.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -32,11 +33,13 @@ app.use('/api', (req, res, next) => {
 });
 
 app.get('/api/health', async (req, res) => {
+  const [database, email] = await Promise.all([getDBStatus(), getMailStatus()]);
   res.json({
     status: 'ok',
     uptime: process.uptime(),
     services: {
-      database: await getDBStatus(),
+      database,
+      email,
       ai: isAIConfigured() ? 'configured' : 'not configured (using built-in knowledge base)'
     }
   });
@@ -52,7 +55,9 @@ const limiter = (limit) =>
   });
 
 app.use('/api', limiter(300));
-for (const path of ['/api/auth/login', '/api/auth/register', '/api/ai-diagnose']) {
+for (const path of [
+  '/api/auth/login', '/api/auth/register', '/api/auth/forgot-password', '/api/auth/reset-password', '/api/ai-diagnose'
+]) {
   app.use(path, limiter(30));
 }
 

@@ -39,6 +39,11 @@ export const schemas = {
     password: newPassword
   }),
   changePassword: z.object({ currentPassword: existingPassword, newPassword }),
+  forgotPassword: z.object({ email }),
+  resetPassword: z.object({
+    token: z.string({ error: 'This link is not valid' }).min(1, 'This link is not valid').max(100, 'This link is not valid'),
+    password: newPassword
+  }),
   deleteAccount: z.object({ password: existingPassword }),
   diagnose: z.object({
     symptom: text('Symptom', 100),

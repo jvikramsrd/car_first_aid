@@ -42,9 +42,12 @@ All environment variables (Settings → Environment Variables):
 | Variable | |
 | --- | --- |
 | `MONGODB_URI` | MongoDB connection string. The database is called `car-first-aid` unless the string names another. If you create the Atlas cluster yourself, its Network Access list must allow `0.0.0.0/0`, as Vercel has no fixed IPs. |
+| `SMTP_USER`, `SMTP_PASS` | Optional, for "forgot password" emails. A Gmail address and an [app password](https://myaccount.google.com/apppasswords) are enough. |
+| `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | Only for providers other than Gmail. The port must be 465 or 587. |
+| `APP_URL` | Only if the links in emails should not use the project's Vercel address. |
 | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | Optional. Any OpenAI-compatible API, for AI diagnoses. |
 
-`/api/health` shows whether the database is connected, and if not, what to fix.
+`/api/health` shows whether the database and email are connected, and if not, what to fix.
 
 ## Deploy with Docker
 

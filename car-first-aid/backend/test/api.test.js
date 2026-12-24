@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import mongoose from 'mongoose';
 import request from 'supertest';
+import { SMTPServer } from 'smtp-server';
 
 process.env.NODE_ENV = 'test';
 delete process.env.MONGODB_URI;
-delete process.env.AI_BASE_URL;
+for (const name of ['AI_BASE_URL', 'SMTP_USER', 'SMTP_PASS', 'VERCEL']) delete process.env[name];
 
 const { default: app } = await import('../app.js');
 const db = await import('../config/db.js');
+const { getAppUrl } = await import('../config/appUrl.js');
 const { parseDiagnosis } = await import('../services/aiService.js');
 
 const problem = {
@@ -180,7 +182,8 @@ describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not s
 
   it('blocks repeated guesses, also when they arrive together', async () => {
     const { body } = await register('guessed');
-    const guess = (password) => request(app).post('/api/auth/login').send({ email: body.email, password });
+    // Own addresses, to stay clear of the limit on logins per address
+    const guess = (password) => request(app).post('/api/auth/login').set('X-Forwarded-For', '10.0.0.1').send({ email: body.email, password });
     const results = await Promise.all(Array.from({ length: 12 }, () => guess('wrong')));
     assert.equal(results.filter((r) => r.status === 401).length, 10);
     assert.equal(results.filter((r) => r.status === 429).length, 2);
@@ -236,6 +239,128 @@ describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not s
     assert.equal(await whoAmI(agent), null);
     await request(app).post('/api/auth/login').send({ email: body.email, password: body.password }).expect(401);
     await mongoose.model('Diagnosis').deleteMany();
+  });
+
+  describe('forgotten passwords', () => {
+    const inbox = [];
+    let smtp;
+    const forgot = (email) => request(app).post('/api/auth/forgot-password').send({ email });
+    const reset = (token, password) => request(app).post('/api/auth/reset-password').send({ token, password });
+    const until = async (check) => {
+      for (let i = 0; i < 100 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.ok(check(), 'timed out');
+    };
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 400));
+    const tokenFrom = (mail) => mail.body.match(/reset-password#([\w-]+)/)[1];
+    const requestToken = async (email) => {
+      const before = inbox.length;
+      await forgot(email).expect(200);
+      await until(() => inbox.length > before);
+      return tokenFrom(inbox.at(-1));
+    };
+
+    before(async () => {
+      smtp = new SMTPServer({
+        hideSTARTTLS: true,
+        allowInsecureAuth: true,
+        logger: false,
+        onAuth: ({ username, password }, session, done) =>
+          username === 'site@example.com' && password === 'abcdefgh'
+            ? done(null, { user: username })
+            : done(new Error('Invalid login')),
+        onData: (stream, session, done) => {
+          let raw = '';
+          stream.on('data', (chunk) => (raw += chunk));
+          stream.on('end', () => {
+            // Undo quoted-printable
+            const body = raw.replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
+            inbox.push({ to: session.envelope.rcptTo[0].address, body });
+            done();
+          });
+        }
+      });
+      await new Promise((resolve) => smtp.listen(0, '127.0.0.1', resolve));
+    });
+
+    after(async () => {
+      for (const name of ['SMTP_USER', 'SMTP_PASS', 'SMTP_HOST', 'SMTP_PORT', 'APP_URL']) delete process.env[name];
+      await new Promise((resolve) => smtp.close(resolve));
+    });
+
+    it('says so when email is not set up', async () => {
+      await forgot('a@example.com').expect(503);
+      Object.assign(process.env, {
+        SMTP_HOST: '127.0.0.1',
+        SMTP_PORT: String(smtp.server.address().port),
+        SMTP_USER: 'site@example.com',
+        SMTP_PASS: 'abcd efgh',
+        APP_URL: 'https://site.example/'
+      });
+      const { body } = await request(app).get('/api/health').expect(200);
+      assert.equal(body.services.email, 'connected');
+    });
+
+    it('resets the password once, logs out everywhere and lifts a lockout', async () => {
+      const { agent, body: { email, password } } = await register('forgetful');
+      const address = '10.0.0.2';
+      const signIn = (p) => request(app).post('/api/auth/login').set('X-Forwarded-For', address).send({ email, password: p });
+      for (let i = 0; i < 10; i++) await signIn('wrong');
+      await signIn(password).expect(429);
+
+      const res = await request(app).post('/api/auth/forgot-password')
+        .set('Host', 'evil.example').set('X-Forwarded-Host', 'evil.example').send({ email }).expect(200);
+      await until(() => inbox.length === 1);
+      const [mail] = inbox;
+      assert.equal(mail.to, email);
+      assert.ok(mail.body.includes('https://site.example/reset-password#') && !mail.body.includes('evil.example'));
+      const token = tokenFrom(mail);
+      assert.ok(!JSON.stringify(res.body).includes(token));
+      assert.ok(!JSON.stringify(await mongoose.model('PasswordReset').find().lean()).includes(token));
+
+      await reset(token, 'short').expect(400);
+      const results = await Promise.all([1, 2].map(() => reset(token, 'brand new pass').set('X-Forwarded-For', address)));
+      assert.deepEqual(results.map((r) => r.status).sort(), [200, 400]);
+      assert.equal(await whoAmI(agent), null);
+      await signIn(password).expect(401);
+      await signIn('brand new pass').expect(200);
+      await until(() => inbox.length === 2);
+      assert.match(inbox[1].body, /was just changed/);
+    });
+
+    it('answers the same for unknown emails and sends them nothing', async () => {
+      const { body } = await register('known');
+      const before = inbox.length;
+      const known = await forgot(body.email).expect(200);
+      const unknown = await forgot('nobody@example.com').expect(200);
+      assert.deepEqual(known.body, unknown.body);
+      await until(() => inbox.length > before);
+      await settle();
+      assert.deepEqual(inbox.slice(before).map((m) => m.to), [body.email]);
+      await forgot({ $ne: null }).expect(400);
+    });
+
+    it('sends at most three links an hour', async () => {
+      const { body } = await register('flooded');
+      const before = inbox.length;
+      for (let i = 0; i < 5; i++) await forgot(body.email).expect(200);
+      await until(() => inbox.length === before + 3);
+      await settle();
+      assert.equal(inbox.length, before + 3);
+    });
+
+    it('rejects expired links, and links from before a password change', async () => {
+      const { agent, body } = await register('late');
+      const expired = await requestToken(body.email);
+      await mongoose.model('PasswordReset').updateMany({}, { expiresAt: new Date(0) });
+      await reset(expired, 'brand new pass').expect(400);
+
+      const old = await requestToken(body.email);
+      await agent.put('/api/auth/password')
+        .send({ currentPassword: body.password, newPassword: 'changed myself' }).expect(200);
+      await reset(old, 'brand new pass').expect(400);
+      await reset({ $ne: null }, 'brand new pass').expect(400);
+      assert.ok(await whoAmI(agent));
+    });
   });
 
   it('saves diagnoses to the history of the logged-in user only', async () => {
@@ -296,5 +421,29 @@ describe('connection settings', { skip: testUri ? false : 'TEST_MONGODB_URI is n
     const { host } = new URL(testUri);
     await use(`mongodb://someone:wrong@${host}/`);
     assert.match(await getDBStatus(), /wrong username or password/);
+  });
+});
+
+describe('address used in emails', () => {
+  const names = ['APP_URL', 'NODE_ENV', 'VERCEL_ENV', 'VERCEL_URL', 'VERCEL_PROJECT_PRODUCTION_URL'];
+  const saved = Object.fromEntries(names.map((n) => [n, process.env[n]]));
+  const withEnv = (env) => {
+    for (const n of names) delete process.env[n];
+    Object.assign(process.env, env);
+    return getAppUrl();
+  };
+  after(() => {
+    for (const n of names) {
+      if (saved[n] === undefined) delete process.env[n];
+      else process.env[n] = saved[n];
+    }
+  });
+
+  it('comes from the configuration', () => {
+    const vercel = { NODE_ENV: 'production', VERCEL_URL: 'a-1.vercel.app', VERCEL_PROJECT_PRODUCTION_URL: 'a.example' };
+    assert.equal(withEnv({ ...vercel, VERCEL_ENV: 'production' }), 'https://a.example');
+    assert.equal(withEnv({ ...vercel, VERCEL_ENV: 'preview' }), 'https://a-1.vercel.app');
+    assert.equal(withEnv({ ...vercel, APP_URL: 'https://b.example/' }), 'https://b.example');
+    assert.equal(withEnv({ NODE_ENV: 'production' }), null);
   });
 });

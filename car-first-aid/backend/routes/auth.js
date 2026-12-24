@@ -1,6 +1,6 @@
 import express from 'express';
 import {
-  changePassword, deleteAccount, getSession, login, logout, logoutOthers, register
+  changePassword, deleteAccount, forgotPassword, getSession, login, logout, logoutOthers, register, resetPassword
 } from '../controllers/authController.js';
 import { requireDB } from '../config/db.js';
 import { protect } from '../middleware/authMiddleware.js';
@@ -24,6 +24,8 @@ router.post('/logout', (req, res, next) => {
 router.use(requireDB);
 router.post('/register', validateBody(schemas.register), register);
 router.post('/login', validateBody(schemas.login), login);
+router.post('/forgot-password', validateBody(schemas.forgotPassword), forgotPassword);
+router.post('/reset-password', validateBody(schemas.resetPassword), resetPassword);
 router.post('/logout-others', protect, logoutOthers);
 router.put('/password', protect, validateBody(schemas.changePassword), changePassword);
 router.delete('/account', protect, validateBody(schemas.deleteAccount), deleteAccount);

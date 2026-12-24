@@ -18,6 +18,12 @@ services:
     build: ./backend
     environment:
       MONGODB_URI: mongodb://mongodb:27017/car-first-aid
+      APP_URL: ${APP_URL:-http://localhost}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_API_KEY: ${AI_API_KEY:-}

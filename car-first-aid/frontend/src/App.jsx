@@ -10,6 +10,8 @@ import Home from "./pages/Home";
 import Diagnose from "./pages/Diagnose";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Marketplace from "./pages/Marketplace";
 import DiagnosisHistory from "./pages/DiagnosisHistory";
 import Account from "./pages/Account";
@@ -54,6 +56,8 @@ const AppContent = () => {
             <Route path="/diagnose" element={<Diagnose />} />
             <Route path="/mechanics" element={<Mechanics />} />
             <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
             <Route 
               path="/account" 
