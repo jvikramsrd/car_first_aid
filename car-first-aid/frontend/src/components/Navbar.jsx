@@ -26,7 +26,7 @@ const Navbar = () => {
     { path: '/', label: 'Home', icon: <FaCar className="mr-1" /> },
     { path: '/diagnose', label: 'Diagnose', icon: <FaTools className="mr-1" /> },
     { path: '/mechanics', label: 'Mechanics', icon: <FaTools className="mr-1" /> },
-    { path: '/marketplace', label: 'Marketplace', icon: <FaShoppingCart className="mr-1" /> },
+    { path: '/marketplace', label: 'Parts', icon: <FaShoppingCart className="mr-1" /> },
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -82,7 +82,7 @@ const Navbar = () => {
                 to="/login"
                 className="px-3 py-1 rounded-md text-sm font-medium text-white bg-green-600 hover:bg-green-700 transition-colors duration-300"
               >
-                Login
+                Log in
               </Link>
             )}
           </div>
@@ -142,12 +142,12 @@ const Navbar = () => {
               {theme === 'dark' ? (
                 <>
                   <FaSun className="mr-2" />
-                  Light Mode
+                  Light mode
                 </>
               ) : (
                 <>
                   <FaMoon className="mr-2" />
-                  Dark Mode
+                  Dark mode
                 </>
               )}
             </button>
@@ -161,7 +161,7 @@ const Navbar = () => {
                   <FaUser className="mr-2 text-blue-400" />
                   <span className="text-sm">{user?.name || 'User'}</span>
                 </div>
-                {[['/account', 'My Account'], ['/diagnosis-history', 'Diagnosis History']].map(([path, label]) => (
+                {[['/account', 'My account'], ['/diagnosis-history', 'Diagnosis history']].map(([path, label]) => (
                   <Link key={path} to={path} className="block px-5 py-2 text-base font-medium text-blue-500">
                     {label}
                   </Link>
@@ -170,7 +170,7 @@ const Navbar = () => {
                   onClick={handleLogout}
                   className="mt-3 w-full flex justify-center px-4 py-2 rounded-md text-sm font-medium text-white bg-[#e57373] hover:bg-[#ef9a9a] transition-colors duration-300"
                 >
-                  Logout
+                  Log out
                 </button>
               </div>
             ) : !loading && (
@@ -178,7 +178,7 @@ const Navbar = () => {
                 to="/login"
                 className="block w-full text-center px-4 py-2 rounded-md text-sm font-medium text-white bg-green-600 hover:bg-green-700 transition-colors duration-300"
               >
-                Login
+                Log in
               </Link>
             )}
           </div>

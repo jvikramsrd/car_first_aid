@@ -40,7 +40,7 @@ const AccountSecurity = () => {
       await axios.post(`${API_URL}/auth/logout-others`);
       toast.success('Your other devices have been logged out.');
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Could not log out your other devices. Please try again.'));
+      toast.error(getErrorMessage(err, "Couldn't log out your other devices. Please try again."));
     } finally {
       setBusy(false);
     }
@@ -90,10 +90,10 @@ const AccountSecurity = () => {
         </div>
         <div className="flex flex-col sm:flex-row gap-4">
           <button type="submit" disabled={busy} className="btn btn-primary">
-            Change Password
+            Change password
           </button>
           <button type="button" onClick={handleLogoutOthers} disabled={busy} className="btn btn-secondary">
-            Log Out Other Devices
+            Log out other devices
           </button>
         </div>
       </form>

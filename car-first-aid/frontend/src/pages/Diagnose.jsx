@@ -7,15 +7,16 @@ import { FaCar, FaTools, FaExclamationTriangle, FaCheckCircle, FaBolt, FaThermom
 import { motion, AnimatePresence } from 'framer-motion';
 
 
+// name is what the API and saved history use; label is what people see.
 const commonIssues = [
-  { id: 1, name: "ENGINE WON'T START", icon: <FaCar className="text-3xl text-blue-400" /> },
-  { id: 2, name: "STRANGE NOISES", icon: <FaCog className="text-3xl text-blue-400" /> },
-  { id: 3, name: "WARNING LIGHTS", icon: <FaExclamationTriangle className="text-3xl text-blue-400" /> },
-  { id: 4, name: "BRAKE PROBLEMS", icon: <FaTools className="text-3xl text-blue-400" /> },
-  { id: 5, name: "BATTERY ISSUES", icon: <FaBolt className="text-3xl text-blue-400" /> },
-  { id: 6, name: "OVERHEATING", icon: <FaThermometerHalf className="text-3xl text-blue-400" /> },
-  { id: 7, name: "TRANSMISSION ISSUES", icon: <FaCog className="text-3xl text-blue-400" /> },
-  { id: 8, name: "OTHER ISSUE", icon: <FaQuestion className="text-3xl text-blue-400" /> }
+  { id: 1, name: "ENGINE WON'T START", label: "Won't start", icon: <FaCar className="text-3xl text-blue-400" /> },
+  { id: 2, name: "STRANGE NOISES", label: "Strange noises", icon: <FaCog className="text-3xl text-blue-400" /> },
+  { id: 3, name: "WARNING LIGHTS", label: "Warning lights", icon: <FaExclamationTriangle className="text-3xl text-blue-400" /> },
+  { id: 4, name: "BRAKE PROBLEMS", label: "Brake problems", icon: <FaTools className="text-3xl text-blue-400" /> },
+  { id: 5, name: "BATTERY ISSUES", label: "Battery", icon: <FaBolt className="text-3xl text-blue-400" /> },
+  { id: 6, name: "OVERHEATING", label: "Overheating", icon: <FaThermometerHalf className="text-3xl text-blue-400" /> },
+  { id: 7, name: "TRANSMISSION ISSUES", label: "Gearbox", icon: <FaCog className="text-3xl text-blue-400" /> },
+  { id: 8, name: "OTHER ISSUE", label: "Something else", icon: <FaQuestion className="text-3xl text-blue-400" /> }
 ];
 
 // Skips itself when there is nothing to show.
@@ -53,7 +54,7 @@ const Diagnose = () => {
   const [towingServices, setTowingServices] = useState(null);
   const [carDetails, setCarDetails] = useState({ make: "", model: "", year: "" });
 
-  // "Re-Diagnose" links here with the id of an earlier diagnosis to start from.
+  // "Diagnose again" links here with the id of an earlier diagnosis to start from.
   useEffect(() => {
     if (!previousId || !user) return;
     axios
@@ -64,16 +65,16 @@ const Diagnose = () => {
         setCarDetails({ make: data.carDetails.make, model: data.carDetails.model, year: data.carDetails.year });
         setStep(2);
       })
-      .catch((err) => setError(getErrorMessage(err, "Could not load the earlier diagnosis.")));
+      .catch((err) => setError(getErrorMessage(err, "Couldn't load that earlier diagnosis.")));
   }, [previousId, user]);
 
   const handleDiagnose = async () => {
     if (!problemDetails.trim()) {
-      setError("Please provide details about the problem");
+      setError("Describe what the car is doing.");
       return;
     }
     if (!carDetails.make.trim() || !carDetails.model.trim() || !carDetails.year.trim()) {
-      setError("Please provide complete car details");
+      setError("Enter the car's make, model and year.");
       return;
     }
 
@@ -89,7 +90,7 @@ const Diagnose = () => {
       setTowingServices(null);
       setStep(3);
     } catch (err) {
-      setError(getErrorMessage(err, "Failed to diagnose the issue. Please try again later."));
+      setError(getErrorMessage(err, "Couldn't get a diagnosis. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -143,7 +144,7 @@ const Diagnose = () => {
       <AnimatePresence mode="wait">
         {step === 1 && (
           <motion.div key="step1" className="card p-6 sm:p-8" {...slide}>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-8 text-center heading">Select Your Issue</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-8 text-center heading">What is your car doing?</h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {commonIssues.map((issue) => (
                 <button
@@ -155,7 +156,7 @@ const Diagnose = () => {
                   className="tile group flex flex-col items-center gap-4 p-4 sm:p-6"
                 >
                   <span className="p-4 sm:p-6 rounded-full bg-[#f7f9fc] dark:bg-gray-900/80">{issue.icon}</span>
-                  <span className="flex-1 flex items-center text-sm sm:text-lg text-center">{issue.name}</span>
+                  <span className="flex-1 flex items-center text-sm sm:text-lg text-center">{issue.label}</span>
                 </button>
               ))}
             </div>
@@ -164,8 +165,8 @@ const Diagnose = () => {
 
         {step === 2 && (
           <motion.div key="step2" className="card p-6 sm:p-8" {...slide}>
-            <h2 className="text-2xl sm:text-3xl font-bold text-center heading">Describe Your Problem</h2>
-            <p className="mt-2 mb-8 text-center font-semibold text-blue-600 dark:text-blue-400">{selectedIssue?.name}</p>
+            <h2 className="text-2xl sm:text-3xl font-bold text-center heading">Tell us more</h2>
+            <p className="mt-2 mb-8 text-center font-semibold text-blue-600 dark:text-blue-400">{selectedIssue?.label ?? selectedIssue?.name}</p>
             <form
               className="space-y-6"
               onSubmit={(e) => {
@@ -174,11 +175,11 @@ const Diagnose = () => {
               }}
             >
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
-                {[["make", "Car Make"], ["model", "Car Model"], ["year", "Year"]].map(([name, label]) => (
+                {[["make", "Make", "Make, e.g. Maruti"], ["model", "Model", "Model, e.g. Swift"], ["year", "Year", "Year"]].map(([name, label, hint]) => (
                   <input
                     key={name}
                     type="text"
-                    placeholder={label}
+                    placeholder={hint}
                     aria-label={label}
                     value={carDetails[name]}
                     onChange={(e) => setCarDetails({ ...carDetails, [name]: e.target.value })}
@@ -189,8 +190,8 @@ const Diagnose = () => {
                 ))}
               </div>
               <textarea
-                placeholder="Describe your car problem in detail..."
-                aria-label="Problem details"
+                placeholder="When does it happen? Any sounds, smells or warning lights?"
+                aria-label="What you notice"
                 maxLength={2000}
                 value={problemDetails}
                 onChange={(e) => setProblemDetails(e.target.value)}
@@ -206,7 +207,7 @@ const Diagnose = () => {
                   ) : (
                     <FaCheckCircle className="text-xl" />
                   )}
-                  {loading ? "Diagnosing..." : "Start Diagnosis"}
+                  {loading ? "Checking…" : "Get diagnosis"}
                 </button>
               </div>
             </form>
@@ -215,7 +216,7 @@ const Diagnose = () => {
 
         {step === 3 && diagnosis && (
           <motion.div key="step3" className="card p-6 sm:p-8" {...slide}>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-8 text-center heading">Diagnosis Results</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-8 text-center heading">Diagnosis</h2>
             <div className="space-y-6">
               <div className="panel p-6 flex flex-wrap justify-between items-start gap-2">
                 <div>
@@ -223,30 +224,30 @@ const Diagnose = () => {
                   <p className="body-text">{diagnosis.symptom}</p>
                 </div>
                 <span className={`text-sm font-medium ${getSeverityColor(diagnosis.severity)}`}>
-                  {diagnosis.severity?.toUpperCase() || "UNKNOWN"} Severity
+                  Severity: {diagnosis.severity?.toLowerCase() || "unknown"}
                 </span>
               </div>
-              <ResultPanel title="Problem Description">{diagnosis.details}</ResultPanel>
-              <ResultPanel title="Possible Causes" items={diagnosis.causes} />
-              <ResultPanel title="Recommended Solutions" items={diagnosis.solutions} />
-              <ResultPanel title="Estimated Cost">{diagnosis.estimatedCost}</ResultPanel>
-              <ResultPanel title="Safety Implications">{diagnosis.safetyImplications}</ResultPanel>
+              <ResultPanel title="What you told us">{diagnosis.details}</ResultPanel>
+              <ResultPanel title="Likely causes" items={diagnosis.causes} />
+              <ResultPanel title="What to try" items={diagnosis.solutions} />
+              <ResultPanel title="Rough cost">{diagnosis.estimatedCost}</ResultPanel>
+              <ResultPanel title="Is it safe to drive?">{diagnosis.safetyImplications}</ResultPanel>
 
               <div className="flex flex-col md:flex-row gap-4 pt-4">
                 <Link to="/mechanics" className="btn btn-lg btn-primary flex-1">
-                  <FaTools className="text-xl" /> Find a Mechanic
+                  <FaTools className="text-xl" /> Find a mechanic
                 </Link>
                 <button onClick={handleShowTowing} className="btn btn-lg btn-dark flex-1">
-                  <FaTruck className="text-xl" /> Find Towing
+                  <FaTruck className="text-xl" /> Find a tow
                 </button>
                 <button onClick={() => goToStep(1)} className="btn btn-lg btn-secondary flex-1">
-                  New Diagnosis
+                  New diagnosis
                 </button>
               </div>
 
               {towingServices && (
                 <div className="panel p-6 body-text" role="status">
-                  <h3 className="text-xl font-semibold mb-4 heading">Towing Services</h3>
+                  <h3 className="text-xl font-semibold mb-4 heading">Towing services</h3>
                   {towingServices.length === 0 ? (
                     <p>
                       No towing services are listed yet. Contact your insurer or roadside assistance provider,
@@ -270,9 +271,9 @@ const Diagnose = () => {
               )}
 
               <p className="text-sm body-text">
-                {diagnosis.isAiGenerated ? "Generated by AI." : "Based on our built-in guide to common car problems."}{" "}
+                {diagnosis.isAiGenerated ? "Written by AI." : "From our guide to common car problems."}{" "}
                 This is general guidance, not a substitute for an inspection by a mechanic.{" "}
-                {diagnosis.saved ? "Saved to your history." : user ? "It could not be saved to your history." : (
+                {diagnosis.saved ? "Saved to your history." : user ? "It couldn't be saved to your history." : (
                   <><Link to="/login" className="link">Log in</Link> to keep a history of your diagnoses.</>
                 )}
               </p>

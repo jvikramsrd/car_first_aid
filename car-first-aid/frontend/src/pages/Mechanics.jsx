@@ -19,7 +19,7 @@ const CallButton = ({ mechanic }) =>
       href={`tel:${mechanic.contact.phone.replace(/[^0-9+]/g, "")}`}
       className="btn btn-primary flex-1 px-4"
     >
-      <FaPhone /> Call Mechanic
+      <FaPhone /> Call
     </a>
   ) : (
     <span className="flex-1 text-center py-2 text-gray-500">No phone number</span>
@@ -226,7 +226,7 @@ const Mechanics = () => {
               <div className="flex items-center justify-between mb-3">
                 {mechanic.rating ? <Rating value={mechanic.rating} /> : <span className="body-text">Not rated yet</span>}
                 <span className={`text-sm font-medium ${mechanic.availability ? "text-green-600 dark:text-green-400" : "text-gray-500 dark:text-gray-400"}`}>
-                  {mechanic.availability ? "Available" : "Currently unavailable"}
+                  {mechanic.availability ? "Available" : "Not available now"}
                 </span>
               </div>
               <p className="mb-4 flex-1 body-text">{mechanic.bio}</p>
@@ -236,7 +236,7 @@ const Mechanics = () => {
                   onClick={() => setSelectedMechanic(mechanic)}
                   className="btn btn-secondary flex-1 px-4"
                 >
-                  View Profile
+                  View profile
                 </button>
               </div>
             </div>

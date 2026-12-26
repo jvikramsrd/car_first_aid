@@ -56,7 +56,7 @@ const Marketplace = () => {
     <div className="page">
       <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
         <h1 className="page-title mb-0">
-          <span className="title-main">Car</span> <span className="title-accent">Marketplace</span>
+          <span className="title-main">Car</span> <span className="title-accent">Parts</span>
         </h1>
         <div className="flex w-full md:w-auto gap-3">
           <div className="relative flex-1 md:w-72">
@@ -116,7 +116,7 @@ const Marketplace = () => {
                   category === name ? "bg-blue-600 text-white shadow-md dark:border-blue-300" : "btn-dark dark:border-gray-300/80"
                 }`}
               >
-                <Icon /> {name === "all" ? "All Parts" : name}
+                <Icon /> {name === "all" ? "All parts" : name}
               </button>
             );
           })}
@@ -124,7 +124,7 @@ const Marketplace = () => {
       )}
 
       {!error && filteredParts.length === 0 && (
-        <p className="text-center py-12 text-lg body-text">No parts found</p>
+        <p className="text-center py-12 text-lg body-text">No parts match your search.</p>
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

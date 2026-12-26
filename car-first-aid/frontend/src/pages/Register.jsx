@@ -102,7 +102,7 @@ const Register = () => {
               state={location.state}
               className="link"
             >
-              sign in to your account
+              log in
             </Link>
           </motion.p>
       </div>
@@ -133,7 +133,7 @@ const Register = () => {
               transition={{ delay: 0.5 }}
             >
               <label htmlFor="name" className="block text-sm font-medium body-text">
-                Full Name
+                Name
               </label>
               <input
                 id="name"
@@ -145,7 +145,7 @@ const Register = () => {
                 value={formData.name}
                 onChange={handleChange}
                 className="field mt-1"
-                placeholder="Enter your full name"
+                placeholder="Your name"
               />
             </motion.div>
 
@@ -194,7 +194,7 @@ const Register = () => {
             >
               <PasswordField
                 id="confirmPassword"
-                label="Confirm Password"
+                label="Confirm password"
                 autoComplete="new-password"
                 minLength={8}
                 value={formData.confirmPassword}
@@ -223,7 +223,7 @@ const Register = () => {
                   transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                 />
               ) : (
-                'Create Account'
+                'Create account'
               )}
             </motion.button>
           </motion.div>
