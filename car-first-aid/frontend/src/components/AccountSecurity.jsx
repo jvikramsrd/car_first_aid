@@ -119,7 +119,7 @@ const AccountSecurity = () => {
             />
             <div className="flex flex-col sm:flex-row gap-4">
               <button type="submit" disabled={busy} className="btn btn-danger">
-                Delete Permanently
+                Delete permanently
               </button>
               <button
                 type="button"
@@ -137,7 +137,7 @@ const AccountSecurity = () => {
           </form>
         ) : (
           <button onClick={() => setConfirmingDelete(true)} className="btn btn-secondary">
-            Delete Account
+            Delete account
           </button>
         )}
       </div>

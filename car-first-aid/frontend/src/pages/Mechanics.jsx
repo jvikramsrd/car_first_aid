@@ -29,29 +29,37 @@ const Mechanics = () => {
   const [mechanics, setMechanics] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  // undefined while the browser is still asking, null when showing everything
-  const [userLocation, setUserLocation] = useState(undefined);
+  // null shows every mechanic; the location is asked for only when the visitor presses the button.
+  const [userLocation, setUserLocation] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState(null);
   const [searchRadius, setSearchRadius] = useState(10);
   const [searchQuery, setSearchQuery] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [selectedMechanic, setSelectedMechanic] = useState(null);
   const [manualLocation, setManualLocation] = useState({ latitude: "", longitude: "" });
 
-  useEffect(() => {
+  const locateMe = () => {
     if (!navigator.geolocation) {
-      setUserLocation(null);
+      setLocationError("This browser can't share a location. Type coordinates instead.");
       return;
     }
+    setLocating(true);
+    setLocationError(null);
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => setUserLocation({ latitude: coords.latitude, longitude: coords.longitude }),
-      () => setUserLocation(null),
+      ({ coords }) => {
+        setLocating(false);
+        setUserLocation({ latitude: coords.latitude, longitude: coords.longitude });
+      },
+      () => {
+        setLocating(false);
+        setLocationError("Couldn't get your location. Check the browser's location permission, or type coordinates instead.");
+      },
       { timeout: 10000 }
     );
-  }, []);
+  };
 
   useEffect(() => {
-    if (userLocation === undefined) return;
-
     const controller = new AbortController();
     // Short delay so that dragging the radius slider sends one request.
     const timer = setTimeout(async () => {
@@ -126,8 +134,13 @@ const Mechanics = () => {
         <div className="card p-6 mb-8">
           <h2 className="text-xl font-semibold heading">Find mechanics near you</h2>
           <p className="mb-4 body-text">
-            Allow location access in your browser, or enter coordinates, to sort them by distance.
+            Share your location to sort mechanics by distance. We use it only for this search and don't save it.
           </p>
+          <button type="button" onClick={locateMe} disabled={locating} className="btn btn-primary mb-4">
+            {locating ? "Finding you…" : "Use my location"}
+          </button>
+          {locationError && <p role="alert" className="mb-4 text-sm text-[#e57373]">{locationError}</p>}
+          <p className="mb-2 text-sm body-text">Or type coordinates:</p>
           <form onSubmit={handleManualLocationSubmit} className="flex flex-col md:flex-row gap-4">
             {[["latitude", "Latitude", 90], ["longitude", "Longitude", 180]].map(([name, label, max]) => (
               <input

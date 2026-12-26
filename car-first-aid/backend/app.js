@@ -20,6 +20,10 @@ const app = express();
 // visitor would share a single rate-limit bucket.
 app.set('trust proxy', 1);
 
+// Query strings can hold a visitor's coordinates (mechanics nearby), so the
+// logs get the path only.
+morgan.token('url', (req) => (req.originalUrl || req.url).split('?')[0]);
+
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 }

@@ -32,7 +32,8 @@ const Register = () => {
     name: '',
     email: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    ageConfirmed: false
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -40,10 +41,10 @@ const Register = () => {
   const location = useLocation();
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [name]: type === 'checkbox' ? checked : value
     }));
     if (error) setError('');
   };
@@ -61,7 +62,8 @@ const Register = () => {
     const errorMessage = await register({
       name: formData.name,
       email: formData.email,
-      password: formData.password
+      password: formData.password,
+      ageConfirmed: formData.ageConfirmed
     });
     // On success the route redirects, see GuestRoute.
     if (errorMessage) {
@@ -202,6 +204,20 @@ const Register = () => {
                 placeholder="Confirm your password"
               />
             </motion.div>
+            <label className="flex items-start gap-3 text-sm body-text">
+              <input
+                type="checkbox"
+                name="ageConfirmed"
+                required
+                checked={formData.ageConfirmed}
+                onChange={handleChange}
+                className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600"
+              />
+              <span>I'm 18 or older.</span>
+            </label>
+            <p className="text-sm body-text">
+              Our <Link to="/privacy" className="link">privacy notice</Link> explains what we keep and how to delete it.
+            </p>
             </div>
 
           <motion.div

@@ -36,7 +36,9 @@ export const schemas = {
   register: z.object({
     name: text('Name', 50).refine((v) => v.length >= 2, 'Name must be at least 2 characters long'),
     email,
-    password: newPassword
+    password: newPassword,
+    // The site is for adults only (India's DPDP Act treats anyone under 18 as a child).
+    ageConfirmed: z.literal(true, { error: 'You must be 18 or older to create an account' })
   }),
   changePassword: z.object({ currentPassword: existingPassword, newPassword }),
   forgotPassword: z.object({ email }),
