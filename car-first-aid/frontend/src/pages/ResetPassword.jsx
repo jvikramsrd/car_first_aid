@@ -32,7 +32,7 @@ const ResetPassword = () => {
       await axios.post(`${API_URL}/auth/reset-password`, { token, password: passwords.password });
       // Otherwise the login page would send a logged-in visitor away.
       if (user) await logout();
-      toast.success('Your password has been changed. Please sign in.');
+      toast.success('Password changed. You can log in now.');
       navigate('/login', { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, 'Could not change your password. Please try again.'));

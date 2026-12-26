@@ -109,7 +109,7 @@ describe('AI provider', () => {
 const testUri = process.env.TEST_MONGODB_URI;
 
 describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not set' }, () => {
-  const user = { name: 'Test', email: 'Some.One+car@Example.com', password: 'correct horse' };
+  const user = { name: 'Test', email: 'Some.One+car@Example.com', password: 'correct horse', ageConfirmed: true };
   const credentials = { email: 'some.one+car@example.com', password: user.password };
   const browser = () => request.agent(app);
   const login = async (body = credentials) => {
@@ -120,7 +120,7 @@ describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not s
   const whoAmI = async (agent) => (await agent.get('/api/auth/session').expect(200)).body.data;
   const register = async (name) => {
     const agent = browser();
-    const body = { name, email: `${name}@example.com`, password: 'correct horse' };
+    const body = { name, email: `${name}@example.com`, password: 'correct horse', ageConfirmed: true };
     await agent.post('/api/auth/register').send(body).expect(201);
     return { agent, body };
   };
@@ -152,10 +152,11 @@ describe('with a database', { skip: testUri ? false : 'TEST_MONGODB_URI is not s
     assert.equal((await whoAmI(agent)).email, credentials.email);
     await agent.post('/api/auth/register').send(user).expect(409);
     await agent.post('/api/auth/register').send({ ...user, email: 'n@example.com', password: 'short' }).expect(400);
+    await agent.post('/api/auth/register').send({ ...user, email: 'm@example.com', ageConfirmed: false }).expect(400);
   });
 
   it('creates one account when the same email signs up twice at once', async () => {
-    const body = { name: 'Twin', email: 'twin@example.com', password: 'correct horse' };
+    const body = { name: 'Twin', email: 'twin@example.com', password: 'correct horse', ageConfirmed: true };
     const results = await Promise.all([1, 2, 3].map(() => request(app).post('/api/auth/register').send(body)));
     assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409]);
   });

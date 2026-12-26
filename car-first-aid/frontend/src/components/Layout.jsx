@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTheme } from '../context/ThemeContext';
 import Navbar from './Navbar';
+import Footer from './Footer';
 
 const Layout = ({ children }) => {
   const { theme } = useTheme();
@@ -29,6 +30,7 @@ const Layout = ({ children }) => {
           {children}
         </div>
       </main>
+      <Footer />
     </div>
   );
 };

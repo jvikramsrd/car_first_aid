@@ -62,7 +62,7 @@ const Account = () => {
     axios
       .get(`${API_URL}/diagnosis/history`)
       .then(({ data }) => setPastDiagnoses(data.data))
-      .catch((err) => setError(getErrorMessage(err, 'Failed to load diagnosis history')))
+      .catch((err) => setError(getErrorMessage(err, "Couldn't load your diagnosis history.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -151,7 +151,7 @@ const Account = () => {
           >
             <FaCar className="text-2xl text-blue-400" />
             <div>
-              <p className="text-sm body-text">Total Diagnoses</p>
+              <p className="text-sm body-text">Diagnoses</p>
               <p className="text-2xl font-bold heading">{pastDiagnoses.length}</p>
             </div>
           </motion.div>
@@ -162,7 +162,7 @@ const Account = () => {
           >
             <FaExclamationTriangle className="text-2xl text-yellow-400" />
             <div>
-              <p className={`text-sm ${theme === 'dark' ? 'text-yellow-300' : 'text-[#6b7280]'}`}>High Severity Issues</p>
+              <p className={`text-sm ${theme === 'dark' ? 'text-yellow-300' : 'text-[#6b7280]'}`}>High severity</p>
               <p className={`text-2xl font-bold ${theme === 'dark' ? 'text-yellow-100' : 'text-[#23272f]'}`}>
                 {pastDiagnoses.filter(d => d.severity?.toLowerCase() === 'high').length}
               </p>
@@ -175,7 +175,7 @@ const Account = () => {
           >
             <FaCalendarAlt className="text-2xl text-green-400" />
             <div>
-              <p className={`text-sm ${theme === 'dark' ? 'text-green-300' : 'text-[#6b7280]'}`}>Last Diagnosis</p>
+              <p className={`text-sm ${theme === 'dark' ? 'text-green-300' : 'text-[#6b7280]'}`}>Last diagnosis</p>
               <p className={`text-2xl font-bold ${theme === 'dark' ? 'text-green-100' : 'text-[#23272f]'}`}>
                 {pastDiagnoses.length > 0 ? formatDate(pastDiagnoses[0].createdAt) : 'Never'}
               </p>
@@ -191,7 +191,7 @@ const Account = () => {
       >
         <div className="flex items-center gap-4 mb-8">
           <FaHistory className="text-2xl text-blue-400" />
-          <h2 className="text-2xl font-bold heading">Diagnosis History</h2>
+          <h2 className="text-2xl font-bold heading">Diagnosis history</h2>
         </div>
 
         {loading ? (
@@ -220,7 +220,7 @@ const Account = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            No diagnosis history found. Try diagnosing a car issue!
+            No diagnoses yet. Your next one will be saved here.
           </motion.div>
         ) : (
           <AnimatePresence>
@@ -270,7 +270,7 @@ const Account = () => {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: 0.5 }}
                     >
-                    {diagnosis.severity?.toUpperCase() || 'UNKNOWN'} Severity
+                    Severity: {diagnosis.severity?.toLowerCase() || 'unknown'}
                     </motion.span>
                   </div>
 
@@ -365,7 +365,7 @@ const Account = () => {
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                       >
-                        Re-Diagnose
+                        Diagnose again
                       </motion.button>
                     </motion.div>
                   </motion.div>

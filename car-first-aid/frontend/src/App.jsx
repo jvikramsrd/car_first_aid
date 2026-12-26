@@ -15,6 +15,8 @@ import ResetPassword from "./pages/ResetPassword";
 import Marketplace from "./pages/Marketplace";
 import DiagnosisHistory from "./pages/DiagnosisHistory";
 import Account from "./pages/Account";
+import Privacy from "./pages/Privacy";
+import DeleteAccountInfo from "./pages/DeleteAccountInfo";
 
 // Loaded on demand because of the map library
 const Mechanics = lazy(() => import("./pages/Mechanics"));
@@ -68,6 +70,8 @@ const AppContent = () => {
               } 
             />
             <Route path="/marketplace" element={<Marketplace />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/delete-account" element={<DeleteAccountInfo />} />
             <Route 
               path="/diagnosis-history" 
               element={

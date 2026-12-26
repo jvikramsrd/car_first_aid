@@ -27,7 +27,7 @@ const ForgotPassword = () => {
 
   const backToLogin = (
     <p className="text-center text-sm">
-      <Link to="/login" className="link">Back to sign in</Link>
+      <Link to="/login" className="link">Back to log in</Link>
     </p>
   );
 
@@ -49,7 +49,7 @@ const ForgotPassword = () => {
   return (
     <AuthCard
       title="Forgot your password?"
-      subtitle="Enter your email address and we will send you a link for choosing a new one."
+      subtitle="Enter your email and we'll send you a link to choose a new one."
       error={error}
     >
       <form onSubmit={handleSubmit} className="space-y-6">

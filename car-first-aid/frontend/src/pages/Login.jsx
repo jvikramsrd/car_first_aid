@@ -66,7 +66,7 @@ const Login = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            Sign in to your account
+            Log in
           </motion.h2>
           <motion.p 
             className="mt-2 text-center text-sm body-text"
@@ -80,7 +80,7 @@ const Login = () => {
               state={location.state}
               className="link"
             >
-              create a new account
+              create an account
             </Link>
           </motion.p>
       </div>
@@ -166,7 +166,7 @@ const Login = () => {
                   transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                 />
               ) : (
-                'Sign in'
+                'Log in'
               )}
             </motion.button>
           </motion.div>

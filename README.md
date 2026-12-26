@@ -46,6 +46,7 @@ All environment variables (Settings → Environment Variables):
 | `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | Only for providers other than Gmail. The port must be 465 or 587. |
 | `APP_URL` | Only if the links in emails should not use the project's Vercel address. |
 | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | Optional. Any OpenAI-compatible API, for AI diagnoses. |
+| `VITE_CONTACT_EMAIL` | Email shown on the privacy and account deletion pages for data questions. Set it before launch; the pages leave the contact out without it. |
 
 `/api/health` shows whether the database and email are connected, and if not, what to fix.
 

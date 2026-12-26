@@ -13,7 +13,7 @@ const DiagnosisHistory = () => {
     axios
       .get(`${API_URL}/diagnosis/history`)
       .then(({ data }) => setDiagnosisHistory(data.data))
-      .catch((err) => setError(getErrorMessage(err, "Failed to fetch diagnosis history. Please try again later.")))
+      .catch((err) => setError(getErrorMessage(err, "Couldn't load your diagnosis history. Please try again later.")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -57,7 +57,7 @@ const DiagnosisHistory = () => {
       {!error && diagnosisHistory.length === 0 ? (
         <div className="card p-6 sm:p-8">
           <h2 className="text-xl text-center heading">
-            No diagnosis history found
+            No diagnoses yet.
           </h2>
         </div>
       ) : (
@@ -70,7 +70,7 @@ const DiagnosisHistory = () => {
                 </h3>
                 <div className="flex items-center gap-4">
                   <span className={`text-lg font-semibold ${getSeverityColor(diagnosis.severity)}`}>
-                    {diagnosis.severity?.toUpperCase()}
+                    Severity: {diagnosis.severity?.toLowerCase() || 'unknown'}
                   </span>
                   {diagnosis.carDetails && (
                     <span className="text-sm body-text">
@@ -124,13 +124,13 @@ const DiagnosisHistory = () => {
 
                 <div className="pt-4 flex flex-wrap justify-between items-center gap-4">
                   <p className="text-sm body-text">
-                    Diagnosed on: {new Date(diagnosis.createdAt).toLocaleString()}
+                    Diagnosed {new Date(diagnosis.createdAt).toLocaleString()}
                   </p>
                   <Link
                     to={`/diagnose?id=${diagnosis._id}`}
                     className="btn btn-primary"
                   >
-                    Re-Diagnose
+                    Diagnose again
                   </Link>
                 </div>
               </div>

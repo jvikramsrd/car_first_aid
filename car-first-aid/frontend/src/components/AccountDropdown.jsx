@@ -47,7 +47,7 @@ const AccountDropdown = () => {
             className="flex items-center gap-3 px-4 py-2 text-gray-200 hover:bg-gray-700/80 transition-colors duration-300"
           >
             <FaUser className="text-blue-400" />
-            My Account
+            My account
           </Link>
           <Link
             to="/diagnosis-history"
@@ -55,14 +55,14 @@ const AccountDropdown = () => {
             className="flex items-center gap-3 px-4 py-2 text-gray-200 hover:bg-gray-700/80 transition-colors duration-300"
           >
             <FaHistory className="text-blue-400" />
-            Diagnosis History
+            Diagnosis history
           </Link>
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-4 py-2 text-[#e57373] hover:bg-gray-700/80 transition-colors duration-300"
           >
             <FaSignOutAlt />
-            Logout
+            Log out
           </button>
         </div>
       )}
